@@ -7,6 +7,8 @@ in repeated supervised rounds until convergence**
 **Date:** 2026-12-01
 **Final score:** **116/116 unit · 48/48 attack vectors · 11/11 manual probes ·
 11/11 mutants killed · 9-technique gauntlet, consecutive clean rounds (0 findings)**
+**Standalone (bare clone, no AstraCradle):** **101 passed + 15 skipped ·
+39/39 vectors + 9 skipped by name · 8/8 mutants (3 unassessable) · 0 findings**
 
 ---
 
@@ -173,6 +175,23 @@ agents share one machine — tokens were evicted mid-run. Cap raised to 32
 Four 3840×2160 PNGs (~1.9 MB each) plus CSS/JS were read from disk on every
 page load. Now served from a revalidating in-memory cache (12 MB hard cap) with
 gzip negotiation for text: **first-paint 40 KB → 11 KB**, art p50 **1 ms**.
+
+### F-15 · Harness could hide untested vectors (mutation + coverage audit) — **fixed**
+Two harness defects made a *clean* round unreliable rather than the product
+insecure, and both were real coverage holes:
+
+* `q7_mutation` parsed `unittest -v` output to learn which tests were skipped.
+  `unittest` wraps long descriptions, so one skip was invisible and a mutant
+  whose only covering test was skipped was scored as **surviving**. The stage
+  now reads `__unittest_skip__` off the loader (note: unittest sets that flag on
+  the *method*, not the instance), and unassessable mutants are excluded from
+  the score and named in the report.
+* the attack suite's standalone guard was an early `return` placed mid-phase, so
+  F7/F8 (flood + recovery) and G7/G8 (blocked actions) silently disappeared
+  even though none of them needs AstraCradle. Those four vectors now run in
+  every mode, skips are enumerated by name, and the suite asserts
+  `passed + skipped == 48` — a phase that bails out can no longer make the
+  score look perfect while testing less than advertised.
 
 ### H-1 · Silent 500s (diagnosability) — **fixed**
 The generic handler swallowed the exception; an operator saw only

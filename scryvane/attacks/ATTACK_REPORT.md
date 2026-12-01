@@ -1,6 +1,6 @@
 # Scryvane — Adversarial Attack Report
 
-Target: `http://127.0.0.1:8787`  ·  Executed: 2026-12-01 23:09:49 UTC
+Target: `http://127.0.0.1:39323`  ·  Executed: 2026-12-01 23:15:37 UTC
 
 **Score: 48/48 attack vectors blocked**
 
@@ -11,7 +11,7 @@ Target: `http://127.0.0.1:8787`  ·  Executed: 2026-12-01 23:09:49 UTC
 | 3 | A3 no-token tasks → 401/429 | ✅ blocked | got 401 |
 | 4 | A4 no-token audit → 401/429 | ✅ blocked | got 401 |
 | 5 | A4b no-token feeds → 401/429 | ✅ blocked | got 401 |
-| 6 | A5 no-token POST → 401/429 | ✅ blocked | got 401 |
+| 6 | A5 no-token POST → 401/429 | ✅ blocked | got 429 |
 | 7 | A6 forged/SQLi/null tokens all rejected | ✅ blocked |  |
 | 8 | A7 token never placed in URL response/cookies | ✅ blocked |  |
 | 9 | B1 evil Host → 403 | ✅ blocked | got 403 |
@@ -32,7 +32,7 @@ Target: `http://127.0.0.1:8787`  ·  Executed: 2026-12-01 23:09:49 UTC
 | 24 | F2 malformed JSON → 400 | ✅ blocked | got 400 |
 | 25 | F3 non-object JSON → 400 | ✅ blocked | got 400 |
 | 26 | F4 40-deep nested JSON handled | ✅ blocked | got 200 |
-| 27 | F5 execute-spam rate-limited (429 present) | ✅ blocked | codes=[200, 429] in 0.1s |
+| 27 | F5 execute-spam rate-limited (429 present) | ✅ blocked | codes=[200, 429] in 0.0s |
 | 28 | F6 accepted executes bounded (≤ concurrency+cooldown) | ✅ blocked | accepted=1 |
 | 29 | F7 GET flood → 429 | ✅ blocked |  |
 | 30 | F8 server healthy after flood (recovered ≤2s) | ✅ blocked | got 200 |

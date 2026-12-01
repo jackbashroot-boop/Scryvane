@@ -53,13 +53,28 @@ stress · soak/endurance · fault injection/chaos · mutation testing ·
 optimize & prune · adversarial** (116 unit cases + 48 attack vectors +
 11 concurrent AI agents). Exit code = number of findings.
 
-Latest round: **0 findings** · cold start 0.09 s · idle RSS 24 MB ·
-page p50 1 ms · first-paint 11 KB · mutation score 11/11 · 0 prune candidates.
+Latest round: **0 findings** in both deployments · cold start 0.09 s ·
+idle RSS 24 MB · page p50 1 ms · first-paint 11 KB · 0 prune candidates.
+
+### Two supported deployments — and what "clean" means in each
+
+| | with AstraCradle | standalone (bare clone) |
+|---|---|---|
+| unit + integration | 116 passed | 101 passed, **15 skipped** |
+| attack vectors | 48/48 blocked | **39/39 blocked, 9 skipped** |
+| mutation score | **11/11** killed | **8/8** killed, 3 unassessable |
+| gauntlet findings | **0** | **0** |
+
+Skipping is never silent: the suite prints the reason, the attack report lists
+each skipped vector by name, and `q7` excludes dependency-bound mutants from the
+score instead of calling them survivors. The attack suite also asserts that
+`passed + skipped == 48`, so a phase that bails out early cannot make a round
+look perfect while quietly testing less.
 
 * `scryvane/quality/TESTING.md` — the testing policy (run on every change,
   fix, re-run until clean, then optimize and prune)
 * `scryvane/quality/GAUNTLET_REPORT.md` — the latest round
-* `scryvane/SECURITY_REPORT.md` — full red-team narrative (F-1 … F-14)
+* `scryvane/SECURITY_REPORT.md` — full red-team narrative (F-1 … F-16)
 
 ## Design notes
 

@@ -55,6 +55,34 @@ log — that a fixed order hides by always resetting the same things.
 | first-paint payload (gzip) | ≤ 120 KB | **11 KB** |
 | 4K art p50 | ≤ 250 ms | **1 ms** (cached) |
 
+## Two deployments, one definition of clean
+
+Scryvane runs with **or without** an AstraCradle checkout, and a clean round
+means the same thing in both: no findings. What changes is what *can* be
+assessed, and the harness must say so out loud rather than quietly grading
+itself easier:
+
+| stage | with AstraCradle | standalone |
+|---|---|---|
+| unit + integration | 116 passed | 101 passed, 15 skipped (reason printed) |
+| attack vectors | 48/48 | 39/39, 9 skipped **by name** |
+| mutation | 11/11 killed | 8/8 killed, 3 named unassessable |
+
+Rules the harness enforces:
+
+- A dependency-bound check is **never** reported as a failure or a survivor —
+  but it is always reported. `attack_suite` prints each skipped vector and
+  asserts `passed + skipped == 48`; `q7_mutation` excludes unassessable
+  mutants from the score and names them in the report.
+- Guards must be **as narrow as the dependency**: only vectors that truly need
+  the module get skipped (F7/F8 flood + recovery and G7/G8 blocked actions run
+  in every mode). An over-broad early `return` was a real coverage hole, not a
+  cosmetic one.
+- `gauntlet.py` auto-discovers a checkout (`SCRYVANE_ASTRA_DIR`, `<repo>/AstraCradle`,
+  `<parent>/AstraCradle`) and states which mode it is running, so a clone in any
+  directory behaves predictably.
+
+
 ## Safety rails
 
 - Mutation testing backs up each file, restores it in a `finally`, and
