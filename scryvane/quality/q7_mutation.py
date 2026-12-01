@@ -128,8 +128,13 @@ def skipped_tests() -> set[str]:
         if isinstance(node, unittest.TestSuite):
             for child in node:
                 walk(child)
-        elif getattr(node, "__unittest_skip__", False):
-            names.add(node._testMethodName)  # noqa: SLF001
+        else:
+            # skip decorators set the flag on the METHOD (and sometimes the
+            # class), never on the instance — check both.
+            method = getattr(node, node._testMethodName, None)  # noqa: SLF001
+            if (getattr(node, "__unittest_skip__", False)
+                    or getattr(method, "__unittest_skip__", False)):
+                names.add(node._testMethodName)  # noqa: SLF001
 
     walk(suite)
     return names
