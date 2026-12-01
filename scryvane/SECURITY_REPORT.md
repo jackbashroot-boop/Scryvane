@@ -7,7 +7,7 @@ in repeated supervised rounds until convergence**
 **Date:** 2026-12-01
 **Final score:** **116/116 unit · 48/48 attack vectors · 11/11 manual probes ·
 11/11 mutants killed · 9-technique gauntlet, consecutive clean rounds (0 findings)**
-**Standalone (bare clone, no AstraCradle):** **101 passed + 15 skipped ·
+**Standalone (bare clone, no AstraCradle):** **102 passed + 14 skipped ·
 39/39 vectors + 9 skipped by name · 8/8 mutants (3 unassessable) · 0 findings**
 
 ---

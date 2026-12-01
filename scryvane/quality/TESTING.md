@@ -64,7 +64,7 @@ itself easier:
 
 | stage | with AstraCradle | standalone |
 |---|---|---|
-| unit + integration | 116 passed | 101 passed, 15 skipped (reason printed) |
+| unit + integration | 116 passed | 102 passed, 14 skipped (reason printed) |
 | attack vectors | 48/48 | 39/39, 9 skipped **by name** |
 | mutation | 11/11 killed | 8/8 killed, 3 named unassessable |
 

@@ -60,7 +60,7 @@ idle RSS 24 MB · page p50 1 ms · first-paint 11 KB · 0 prune candidates.
 
 | | with AstraCradle | standalone (bare clone) |
 |---|---|---|
-| unit + integration | 116 passed | 101 passed, **15 skipped** |
+| unit + integration | 116 passed | 102 passed, **14 skipped** |
 | attack vectors | 48/48 blocked | **39/39 blocked, 9 skipped** |
 | mutation score | **11/11** killed | **8/8** killed, 3 unassessable |
 | gauntlet findings | **0** | **0** |
