@@ -28,7 +28,6 @@ Exit code = total findings (0 = clean). Findings are written to
 from __future__ import annotations
 
 import json
-import os
 import random
 import subprocess
 import sys
@@ -46,14 +45,10 @@ REPORTS = PKG / "quality" / "reports"
 
 
 def find_astra_dir() -> str | None:
-    """Locate an AstraCradle checkout: env var, inside the repo, or sibling."""
-    env = os.environ.get("SCRYVANE_ASTRA_DIR")
-    candidates = [env] if env else []
-    candidates += [str(ROOT / "AstraCradle"), str(ROOT.parent / "AstraCradle")]
-    for cand in candidates:
-        if cand and (Path(cand) / "astracradle").is_dir():
-            return cand
-    return None
+    """Locate an AstraCradle checkout using the shared resolver."""
+    from scryvane.core.astra_path import find
+
+    return find()
 
 
 class Stage:

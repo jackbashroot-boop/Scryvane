@@ -12,18 +12,15 @@ import unittest
 
 
 def _astra_dir() -> str:
-    # Mirror modules/astracradle.py without importing it (import registers state)
-    return os.environ.get(
-        "SCRYVANE_ASTRA_DIR",
-        os.path.join(
-            os.path.dirname(os.path.dirname(os.path.dirname(
-                os.path.abspath(__file__)))),
-            "AstraCradle",
-        ),
-    )
+    # Shared resolver: the tests must agree with the module adapter and the
+    # gauntlet about whether a checkout exists (imported lazily to keep the
+    # test package free of side effects).
+    from scryvane.core.astra_path import resolved
+
+    return resolved()
 
 
-ASTRA_AVAILABLE = os.path.isdir(_astra_dir())
+ASTRA_AVAILABLE = os.path.isdir(os.path.join(_astra_dir(), "astracradle"))
 
 requires_astra = unittest.skipUnless(
     ASTRA_AVAILABLE,

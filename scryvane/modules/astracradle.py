@@ -17,15 +17,11 @@ MODULE_ID = "astracradle"
 PY = "-m"
 PKG = "astracradle"
 
-# Where the AstraCradle checkout lives. Override with SCRYVANE_ASTRA_DIR
-# (e.g. /opt/AstraCradle on your own machine); default: sibling of Scryvane.
-_ASTRA_DIR = os.environ.get(
-    "SCRYVANE_ASTRA_DIR",
-    os.path.join(
-        os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-        "AstraCradle",
-    ),
-)
+# Where the AstraCradle checkout lives — resolved by one shared helper so the
+# adapter, the tests and the gauntlet can never disagree about availability.
+from ..core.astra_path import resolved as _resolved_astra_dir
+
+_ASTRA_DIR = _resolved_astra_dir()
 PYTHONPATH = (_ASTRA_DIR,)
 
 _A = Action
