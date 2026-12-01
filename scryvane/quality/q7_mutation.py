@@ -18,6 +18,7 @@ import atexit
 import hashlib
 import io
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -75,6 +76,17 @@ MUTANTS: list[tuple[str, str, str, str, str]] = [
 ]
 
 
+# Which unit tests are supposed to KILL each mutant. When a dependency is
+# missing those tests skip, and a "survivor" is then unassessable rather than a
+# blind spot — reported as skipped, not as a finding.
+COVERS: dict[str, tuple[str, ...]] = {
+    "cooldown": ("test_cooldown_enforces_gap",),
+    "confirm-before-cooldown": ("test_confirm_survives_cooldown",),
+    "confirm-liveness": ("test_confirm_two_step",),
+    "auth/verify-empty-token": ("test_token", "test_auth", "test_verify"),
+}
+
+
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -97,6 +109,21 @@ def _restore_all() -> None:
 atexit.register(_restore_all)
 
 
+def skipped_tests() -> set[str]:
+    """Names of tests that SKIP in this environment (missing dependencies)."""
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(ROOT)
+    try:
+        p = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-v",
+             "-s", "scryvane/tests", "-t", "."],
+            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
+    except subprocess.TimeoutExpired:
+        return set()
+    return set(re.findall(r"(test_[A-Za-z0-9_]+) \(.*?\) \.\.\. skipped",
+                          p.stdout + p.stderr))
+
+
 def run_suite(timeout: float = 180.0) -> tuple[int, str]:
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT)
@@ -113,6 +140,10 @@ def run_suite(timeout: float = 180.0) -> tuple[int, str]:
 
 def main() -> int:
     rep = Reporter("q7-mutation")
+    skipped = skipped_tests()
+    if skipped:
+        rep.note(f"{len(skipped)} tests skip here (missing dependency) — "
+                 f"mutants they would kill are reported as skipped")
     for label, rel, old, new, why in MUTANTS:
         path = PKG / rel
         if not path.exists():
@@ -134,9 +165,16 @@ def main() -> int:
             code, tail = run_suite()
             rep.bump("mutants_run")
             if code == 0:
-                rep.finding("mut/survived", "high",
-                            f"{label}: suite passed with the mutation applied "
-                            f"({why}) — no test covers this")
+                covers = COVERS.get(label, ())
+                if covers and all(any(c in name for name in skipped)
+                                  for c in covers):
+                    rep.bump("mutants_skipped")
+                    rep.note(f"{label}: unassessable — its covering tests are "
+                             f"skipped in this environment")
+                else:
+                    rep.finding("mut/survived", "high",
+                                f"{label}: suite passed with the mutation applied "
+                                f"({why}) — no test covers this")
             else:
                 rep.bump("mutants_killed")
         finally:
@@ -150,8 +188,12 @@ def main() -> int:
 
     total = rep.counters.get("mutants_run", 0)
     killed = rep.counters.get("mutants_killed", 0)
-    rep.note(f"mutation score: {killed}/{total} killed "
-             f"({(killed / total * 100) if total else 0:.0f}%)")
+    skipped_n = rep.counters.get("mutants_skipped", 0)
+    scored = total - skipped_n
+    rep.note(f"mutation score: {killed}/{scored} killed "
+             f"({(killed / scored * 100) if scored else 0:.0f}%)"
+             + (f" — {skipped_n} unassessable (dependency missing)"
+                if skipped_n else ""))
     return rep.emit()
 
 

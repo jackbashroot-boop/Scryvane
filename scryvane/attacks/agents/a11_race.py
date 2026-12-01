@@ -39,6 +39,10 @@ class Race(Agent):
 
     def run(self) -> None:
         self.get_token()
+        if not self.module_available():
+            self.note("AstraCradle absent — action probes skipped "
+                      "(standalone is a supported mode)")
+            return
 
         # 1) concurrent page loads → distinct valid tokens, or clean 429s
         #    (ISSUE_LIMIT rate-limits page loads — 429 is a defender WIN)

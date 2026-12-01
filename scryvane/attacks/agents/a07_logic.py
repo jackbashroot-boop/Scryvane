@@ -22,6 +22,10 @@ from common import Agent  # noqa: E402
 class Logic(Agent):
     def run(self) -> None:
         self.get_token()
+        if not self.module_available():
+            self.note("AstraCradle absent — execute-policy probes skipped "
+                      "(standalone is a supported mode)")
+            return
 
         # 1) blocked policy via EVERY path
         for path, body in (

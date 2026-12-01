@@ -44,6 +44,20 @@ class Agent:
         self.token = ""
         self.notes: list[str] = []
 
+
+    def module_available(self) -> bool:
+        """True if AstraCradle is usable here (standalone is a supported mode)."""
+        try:
+            st, payload, _, _ = self.hit("/api/modules")
+            if st != 200:
+                return False
+            import json as _json
+            mods = _json.loads(payload).get("modules", [])
+            return any(m.get("id") == "astracradle" and m.get("available")
+                       for m in mods)
+        except Exception:
+            return False
+
     # -- findings ---------------------------------------------------------
     def finding(self, fid: str, severity: str, detail: str) -> None:
         with self._lock:

@@ -28,6 +28,7 @@ Exit code = total findings (0 = clean). Findings are written to
 from __future__ import annotations
 
 import json
+import os
 import random
 import subprocess
 import sys
@@ -42,6 +43,17 @@ from scryvane.quality.common import (  # noqa: E402
 )
 
 REPORTS = PKG / "quality" / "reports"
+
+
+def find_astra_dir() -> str | None:
+    """Locate an AstraCradle checkout: env var, inside the repo, or sibling."""
+    env = os.environ.get("SCRYVANE_ASTRA_DIR")
+    candidates = [env] if env else []
+    candidates += [str(ROOT / "AstraCradle"), str(ROOT.parent / "AstraCradle")]
+    for cand in candidates:
+        if cand and (Path(cand) / "astracradle").is_dir():
+            return cand
+    return None
 
 
 class Stage:
@@ -279,9 +291,15 @@ def main() -> int:
     print("order: " + " → ".join(s.key for s in stages))
     print()
 
-    rig = Rig(label="gauntlet")
+    astra = find_astra_dir()
+    rig = Rig(label="gauntlet", astra_dir=astra)
     rig.start()
-    rig_note = f"dedicated server on :{rig.port} (ASTRA_DIR default)"
+    if not astra:
+        print("note: AstraCradle checkout not found — running standalone "
+              "(module-dependent vectors and mutants will be reported as "
+              "skipped, not failed)\n")
+    rig_note = (f"dedicated server on :{rig.port} "
+                f"({'AstraCradle: ' + astra if astra else 'standalone'})")
     results: list[Stage] = []
     try:
         for idx, stage in enumerate(stages, 1):

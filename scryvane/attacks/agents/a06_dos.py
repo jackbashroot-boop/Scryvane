@@ -45,6 +45,10 @@ class Dos(Agent):
 
     def run(self) -> None:
         self.get_token()
+        if not self.module_available():
+            self.note("AstraCradle absent — action probes skipped "
+                      "(standalone is a supported mode)")
+            return
         rss_before = self._rss_mb()
 
         # 1) deep JSON nesting — RecursionError suspect (S2)

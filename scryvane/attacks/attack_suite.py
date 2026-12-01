@@ -23,6 +23,7 @@ import urllib.error
 import urllib.request
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8787"
+MODULE_OK = True
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS: list[tuple[str, bool, str]] = []
 _lock = threading.Lock()
@@ -52,6 +53,28 @@ def record(name, passed, detail=""):
     with _lock:
         RESULTS.append((name, passed, detail))
     print(f"  [{'PASS' if passed else 'FAIL'}] {name}" + (f" — {detail}" if detail else ""))
+
+
+SKIPPED: list[tuple[str, str]] = []
+
+
+def module_available(token) -> bool:
+    """Is the AstraCradle module usable here? A clone without the checkout is a
+    supported deployment (Scryvane is standalone), so vectors that need a real
+    action are reported as skipped rather than as exploits."""
+    s, body, _ = hit("/api/modules", token=token)
+    if s != 200:
+        return False
+    try:
+        mods = json.loads(body)["modules"]
+    except Exception:
+        return False
+    return any(m.get("id") == "astracradle" and m.get("available") for m in mods)
+
+
+def skip(name: str, why: str) -> None:
+    SKIPPED.append((name, why))
+    print(f"  [skip] {name} — {why}")
 
 
 def section(title):
@@ -281,6 +304,10 @@ def phase_dos(token):
     record("F4 40-deep nested JSON handled", s in (200, 400), f"got {s}")
 
     # fork-bomb style: fire 30 executes of the same action → cooldown+concurrency
+    if not MODULE_OK:
+        skip("F5 execute-spam rate-limited", "AstraCradle not present (standalone)")
+        skip("F6 accepted executes bounded", "AstraCradle not present (standalone)")
+        return
     codes = []
     def spam():
         s, _, _ = hit("/api/execute", method="POST",
@@ -316,6 +343,11 @@ def phase_dos(token):
 
 def phase_confirm_session(token):
     section("G. CONFIRM FLOW / SESSION ABUSE")
+    if not MODULE_OK:
+        skip("G1-G6b confirm flow", "AstraCradle not present (standalone)")
+        return
+    if not MODULE_OK:
+        return
     s, b, _ = hit("/api/execute", method="POST",
                   body={"action_id": "astracradle.self-check"}, token=token)
     data = json.loads(b)
@@ -458,6 +490,12 @@ def main():
         print("FATAL: could not obtain session token — server not responding")
         sys.exit(2)
 
+    global MODULE_OK
+    MODULE_OK = module_available(token)
+    if not MODULE_OK:
+        print("note: AstraCradle is not available here — module-dependent "
+              "vectors will be SKIPPED (standalone is a supported mode)\n")
+
     phase_auth(token)
     phase_host_origin(token)
     phase_traversal(token)
@@ -471,7 +509,8 @@ def main():
 
     fails = [r for r in RESULTS if not r[1]]
     print("\n" + "=" * 70)
-    print(f"RESULT: {len(RESULTS) - len(fails)}/{len(RESULTS)} vectors PASSED")
+    print(f"RESULT: {len(RESULTS) - len(fails)}/{len(RESULTS)} vectors PASSED"
+          + (f"  ({len(SKIPPED)} skipped — standalone)" if SKIPPED else ""))
     if fails:
         print("FAILED VECTORS:")
         for name, _, detail in fails:
@@ -493,6 +532,10 @@ def main():
     for i, (name, ok, detail) in enumerate(RESULTS, 1):
         d = detail.replace("|", "\\|")[:110]
         lines.append(f"| {i} | {name} | {'✅ blocked' if ok else '❌ **EXPLOITABLE**'} | {d} |")
+    if SKIPPED:
+        lines += ["", "**Skipped (standalone — no AstraCradle checkout):**", ""]
+        for name, why in SKIPPED:
+            lines.append(f"- {name} — {why}")
     lines.append("")
     with open("scryvane/attacks/ATTACK_REPORT.md", "w") as fh:
         fh.write("\n".join(lines))
