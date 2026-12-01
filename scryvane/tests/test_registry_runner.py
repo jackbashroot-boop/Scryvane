@@ -178,15 +178,17 @@ class TestExecution(unittest.TestCase):
             with self.assertRaises(SecurityError, msg=bad):
                 self.runner.get_task(bad)
 
-    @requires_astra
-
     def test_env_is_minimal(self):
         import os
         import subprocess
         import sys as _sys
+        import tempfile
         from scryvane.core.runner import _minimal_env
 
-        env = _minimal_env(("AstraCradle",))
+        # Layout-independent: use a real temp dir rather than a repo-relative
+        # name, which only resolved when the checkout lived inside the repo.
+        tmp = tempfile.mkdtemp()
+        env = _minimal_env((tmp,))
         self.assertNotIn("SCRYVANE_TOKEN", env)
         # credential-ish names must not pass through
         for k in env:
@@ -202,6 +204,10 @@ class TestExecution(unittest.TestCase):
             {"HOME", "LANG", "LC_ALL", "PATH", "PYTHONPATH", "PYTHONUNBUFFERED",
              "PYTHONDONTWRITEBYTECODE", "TERM"},
         )
+        self.assertEqual(env["PYTHONPATH"], tmp)
+        # a path that does not exist must be dropped, never exported
+        self.assertNotIn("PYTHONPATH", _minimal_env(("/nonexistent/scryvane-x",)))
+        os.rmdir(tmp)
 
 
 if __name__ == "__main__":
