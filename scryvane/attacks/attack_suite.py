@@ -56,6 +56,8 @@ def record(name, passed, detail=""):
 
 
 SKIPPED: list[tuple[str, str]] = []
+STANDALONE_WHY = "AstraCradle not present (standalone)"
+EXPECTED_VECTORS = 48  # executed + skipped must always add up to this
 
 
 def module_available(token) -> bool:
@@ -304,26 +306,27 @@ def phase_dos(token):
     record("F4 40-deep nested JSON handled", s in (200, 400), f"got {s}")
 
     # fork-bomb style: fire 30 executes of the same action → cooldown+concurrency
-    if not MODULE_OK:
-        skip("F5 execute-spam rate-limited", "AstraCradle not present (standalone)")
-        skip("F6 accepted executes bounded", "AstraCradle not present (standalone)")
-        return
+    # (needs a real action to execute; the flood/recovery vectors below do not)
     codes = []
     def spam():
         s, _, _ = hit("/api/execute", method="POST",
                       body={"action_id": "astracradle.widget-status"}, token=token)
         codes.append(s)
-    threads = [threading.Thread(target=spam) for _ in range(30)]
-    t0 = time.time()
-    for t in threads: t.start()
-    for t in threads: t.join()
-    elapsed = time.time() - t0
-    limited = codes.count(429) > 0
-    accepted = [c for c in codes if c == 200]
-    record("F5 execute-spam rate-limited (429 present)", limited,
-           f"codes={sorted(set(codes))} in {elapsed:.1f}s")
-    record("F6 accepted executes bounded (≤ concurrency+cooldown)",
-           len(accepted) <= 12, f"accepted={len(accepted)}")
+    if MODULE_OK:
+        threads = [threading.Thread(target=spam) for _ in range(30)]
+        t0 = time.time()
+        for t in threads: t.start()
+        for t in threads: t.join()
+        elapsed = time.time() - t0
+        limited = codes.count(429) > 0
+        accepted = [c for c in codes if c == 200]
+        record("F5 execute-spam rate-limited (429 present)", limited,
+               f"codes={sorted(set(codes))} in {elapsed:.1f}s")
+        record("F6 accepted executes bounded (≤ concurrency+cooldown)",
+               len(accepted) <= 12, f"accepted={len(accepted)}")
+    else:
+        skip("F5 execute-spam rate-limited (429 present)", STANDALONE_WHY)
+        skip("F6 accepted executes bounded (≤ concurrency+cooldown)", STANDALONE_WHY)
 
     # flood GETs
     got429 = False
@@ -341,12 +344,22 @@ def phase_dos(token):
     record("F8 server healthy after flood (recovered ≤2s)", s == 200, f"got {s}")
 
 
+G_CONFIRM_VECTORS = [
+    "G1 confirm challenge issued",
+    "G2 cross-action confirm replay → 403",
+    "G3 valid confirm accepted once",
+    "G4 double-spend confirm → 403",
+    "G5 forged confirm token → 403",
+    "G6 tampered-args confirm → 403",
+    "G6b untampered confirm survives replay → 200",
+]
+
+
 def phase_confirm_session(token):
     section("G. CONFIRM FLOW / SESSION ABUSE")
     if not MODULE_OK:
-        skip("G1-G6b confirm flow", "AstraCradle not present (standalone)")
-        return
-    if not MODULE_OK:
+        for name in G_CONFIRM_VECTORS:
+            skip(name, STANDALONE_WHY)
         return
     s, b, _ = hit("/api/execute", method="POST",
                   body={"action_id": "astracradle.self-check"}, token=token)
@@ -407,7 +420,10 @@ def phase_confirm_session(token):
     # cancel the spawned self-check to keep things tidy
     if tid:
         hit("/api/cancel", method="POST", body={"task_id": tid}, token=token)
-    # blocked action
+
+def phase_blocked_actions(token):
+    """Blocklist enforcement — needs no module, so it runs in every mode."""
+    section("G'. BLOCKED ACTION ENFORCEMENT")
     s, _, _ = hit("/api/execute", method="POST",
                   body={"action_id": "astracradle.uninstall"}, token=token)
     record("G7 blocked action → 403", s == 403, f"got {s}")
@@ -503,11 +519,25 @@ def main():
     phase_xss(token)
     phase_dos(token)
     phase_confirm_session(token)
+    phase_blocked_actions(token)
     phase_task_abuse(token)
     phase_methods_protocol(token)
     phase_info_leak(token)
 
     fails = [r for r in RESULTS if not r[1]]
+
+    # Coverage accounting: every vector must be either executed or explicitly
+    # skipped. A silent gap (a phase that bails without recording) would let
+    # the score look perfect while testing less than advertised.
+    accounted = len(RESULTS) + len(SKIPPED)
+    if accounted != EXPECTED_VECTORS:
+        fails.append(("K1 vector accounting complete",
+                      False,
+                      f"passed+skipped={accounted}, expected "
+                      f"{EXPECTED_VECTORS} — vectors went missing"))
+        RESULTS.append(("K1 vector accounting complete", False,
+                        f"passed+skipped={accounted}, expected {EXPECTED_VECTORS}"))
+
     print("\n" + "=" * 70)
     print(f"RESULT: {len(RESULTS) - len(fails)}/{len(RESULTS)} vectors PASSED"
           + (f"  ({len(SKIPPED)} skipped — standalone)" if SKIPPED else ""))
