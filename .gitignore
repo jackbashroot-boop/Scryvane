@@ -6,6 +6,7 @@
 !/.github/
 !/README.md
 !/.gitignore
+!/scripts/
 
 # --- inside the package: never commit generated state --------------------
 **/__pycache__/

@@ -76,6 +76,34 @@ look perfect while quietly testing less.
 * `scryvane/quality/GAUNTLET_REPORT.md` — the latest round
 * `scryvane/SECURITY_REPORT.md` — full red-team narrative (F-1 … F-16)
 
+## Pushing / auto-push (maintainer setup)
+
+`scripts/setup-autopush.fish` wires a machine up to push here without prompts
+(fish; the credential helper body is plain `sh` so it works from any shell):
+
+```fish
+fish scripts/setup-autopush.fish           # store a PAT + configure git
+fish scripts/setup-autopush.fish --hook    # also auto-push on every commit to main
+fish scripts/setup-autopush.fish --ssh     # or use an SSH key instead of a PAT
+```
+
+The token lives in `~/.config/scryvane/github-token` (mode 600) — never in
+`.git/config`, never in a remote URL, so `git remote -v` and any clone stay
+clean. `--hook` installs a global `post-commit` that pushes `main` after each
+commit and never blocks a commit when the network is down.
+
+Token permissions needed for this repo:
+
+* **Contents: read and write** — pushes the code.
+* **Workflows: read and write** — required *only* to push
+  `.github/workflows/gauntlet.yml`; GitHub rejects workflow changes from a PAT
+  without it (the first push here carried the code and held CI back for exactly
+  that reason).
+
+Without the workflows scope you can still add CI from the GitHub web editor:
+**Add file → Create new file → `.github/workflows/gauntlet.yml`**, paste the
+file from a local checkout, commit.
+
 ## Design notes
 
 * **Stdlib only** — no pip install, no build step, no runtime dependencies.
