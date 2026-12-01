@@ -1,0 +1,52 @@
+name: gauntlet
+
+# The standing rule: every change gets the full test round.
+# CI runs the fast profile (short soak) on every push; run the full gauntlet
+# locally before tagging a release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gauntlet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # The AstraCradle module's integration tests spawn its real CLI.
+      - name: Fetch the AstraCradle dependency
+        run: git clone --depth 1 https://github.com/jackbashroot-boop/AstraCradle.git "$RUNNER_TEMP/AstraCradle"
+        continue-on-error: true
+
+      - name: Unit + integration suite
+        env:
+          SCRYVANE_ASTRA_DIR: ${{ runner.temp }}/AstraCradle
+        run: python3 -m unittest discover -s scryvane/tests -t . -v
+
+      - name: Gauntlet (fast profile)
+        env:
+          SCRYVANE_ASTRA_DIR: ${{ runner.temp }}/AstraCradle
+        run: python3 scryvane/quality/gauntlet.py --quick
+
+      - name: Upload the round report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gauntlet-report-${{ matrix.python-version }}
+          path: |
+            scryvane/quality/GAUNTLET_REPORT.md
+            scryvane/quality/PRUNE_REPORT.md
+            scryvane/attacks/ATTACK_REPORT.md
+          if-no-files-found: warn
