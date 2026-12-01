@@ -1,0 +1,68 @@
+# Scryvane — Testing Policy (standing)
+
+**Rule: every change gets the full gauntlet. No exceptions, no "just a small tweak".**
+
+```bash
+python3 scryvane/quality/gauntlet.py            # the round (≈4 min)
+python3 scryvane/quality/gauntlet.py --quick    # pre-commit (≈3 min, shorter soak)
+python3 scryvane/quality/gauntlet.py --long     # overnight (15 min soak)
+```
+
+Exit code = number of findings. `0` means the build is clean.
+
+## The order is randomized every round
+
+Stages run in a random order (seed printed; re-run with `--seed N` to replay a
+failure exactly). Randomized ordering is deliberate: it exposes cross-stage
+state bugs — a drained rate-limit bucket, an evicted session token, a poisoned
+log — that a fixed order hides by always resetting the same things.
+
+## The nine techniques
+
+| # | Technique | Stage | What it proves |
+|---|-----------|-------|----------------|
+| 1 | **Fuzzing** | `q1_fuzz` | random/malformed input never breaks the parser, validators or wire |
+| 2 | **Boundary / edge** | `q2_boundary` | limits hold at n-1, n, n+1; unicode, nesting, Content-Length lies |
+| 3 | **Negative testing** | `q3_negative` | everything that *should* fail, fails politely (no 2xx, no 5xx) |
+| 4 | **Stress** | `q4_stress` | concurrency, 120-way bursts, sustained load; latency + RSS + fds |
+| 5 | **Soak / endurance** | `q5_soak` | 90 s (240 s in `--long`) steady load; memory/fd/thread/task creep |
+| 6 | **Fault injection / chaos** | `q6_faultinject` | children that crash, hang, flood, leak, SIGKILL; corrupt logs; broken modules; hard-killed server |
+| 7 | **Mutation testing** | `q7_mutation` | 11 hand-built mutants of security-critical code; all must be **killed** by the suite |
+| 8 | **Optimize & prune** | `q8_optimize` | budgets (startup/RSS/latency/payload) + unused imports/functions |
+| 9 | **Adversarial** | unit (116) · attack suite (48) · swarm (11 agents) | auth, policy, protocol, XSS, leaks, races |
+
+## Turning findings into a clean build
+
+1. **Triage every finding** as *product defect* or *test artifact*. Both get
+   fixed — a noisy test that cries wolf is a bug in the harness.
+2. **Fix the product**, then add a regression test that **fails against the
+   old code**. A test that passes before and after proves nothing.
+3. **Re-run the whole round.** Repeat until a round reports `0 findings`.
+4. **Confirm with a second consecutive clean round** — one clean round can be
+   luck (timing, ordering, warm caches).
+5. **Optimize last.** `q8` must come back clean: no prune candidates, and
+   every budget met. If a budget is missed, fix the code, not the budget.
+
+## Current budgets (q8)
+
+| Metric | Budget | Now |
+|---|---|---|
+| cold start | ≤ 3 s | **0.09 s** |
+| idle RSS | ≤ 140 MB | **24 MB** |
+| idle CPU | ≤ 10 % of one core | **0.0 %** |
+| page p50 | ≤ 80 ms | **1 ms** |
+| API p50 | ≤ 40 ms | **1 ms** |
+| first-paint payload (gzip) | ≤ 120 KB | **11 KB** |
+| 4K art p50 | ≤ 250 ms | **1 ms** (cached) |
+
+## Safety rails
+
+- Mutation testing backs up each file, restores it in a `finally`, and
+  sha256-verifies the restore (plus an `atexit` guard) — a crash cannot leave
+  the tree mutated.
+- The swarm and all quality stages are **read-only**: they never submit a
+  destructive action and never spend a confirmation on a mutating one.
+- A rate-limit `429` is a **defender win**, never a finding. Stages back off
+  instead of mistaking it for a defect.
+- Every stage runs against a **dedicated server process**, never the live one,
+  and measures that process's `/proc` stats directly.

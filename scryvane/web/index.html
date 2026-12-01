@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="neon-hud">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="scryvane-token" content="__SCRYVANE_TOKEN__">
+<title>SCRYVANE — command center</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="deck-bg" aria-hidden="true"></div>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 120 120" role="img" aria-label="Scryvane emblem">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#37f2ff"/>
+          <stop offset="1" stop-color="#a06bff"/>
+        </linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="url(#lg)" stroke-width="3"/>
+      <circle cx="60" cy="60" r="40" fill="none" stroke="url(#lg)" stroke-width="1.2" stroke-dasharray="4 6" opacity=".8"/>
+      <path d="M60 14 L66 54 L60 48 L54 54 Z" fill="url(#lg)"/>
+      <path d="M60 106 L54 66 L60 72 L66 66 Z" fill="url(#lg)" opacity=".55"/>
+      <path d="M14 60 L54 54 L48 60 L54 66 Z" fill="url(#lg)" opacity=".55"/>
+      <path d="M106 60 L66 66 L72 60 L66 54 Z" fill="url(#lg)" opacity=".55"/>
+      <circle cx="60" cy="60" r="7" fill="#04070f" stroke="url(#lg)" stroke-width="2.5"/>
+      <circle cx="60" cy="60" r="2.4" fill="#37f2ff"/>
+      <circle cx="60" cy="60" r="58" fill="none" stroke="#37f2ff" stroke-width=".6" opacity=".25"/>
+    </svg>
+    <div class="brand-text">
+      <h1>SCRYVANE</h1>
+      <p>modular command center · v__SCRYVANE_VERSION__</p>
+    </div>
+  </div>
+
+  <div class="telemetry" id="telemetry">
+    <div class="tile"><span class="t-label">CPU</span><span class="t-val" id="cpu-val">—</span></div>
+    <div class="tile"><span class="t-label">RAM</span><span class="t-val" id="ram-val">—</span></div>
+    <div class="tile"><span class="t-label">LOAD</span><span class="t-val" id="load-val">—</span></div>
+    <div class="tile"><span class="t-label">TASKS</span><span class="t-val" id="tasks-val">0</span></div>
+    <div class="tile wide"><canvas id="spark" width="220" height="46" aria-label="history"></canvas></div>
+    <div class="tile"><span class="t-label">HUB</span><span class="t-val ok" id="hub-val">online</span></div>
+    <button class="tile theme-btn" id="theme-btn" title="cycle theme" aria-label="cycle theme">
+      <span class="t-label">THEME</span>
+      <span class="t-val" id="theme-name">NEON HUD</span>
+    </button>
+  </div>
+</header>
+
+<main class="deck">
+  <!-- MODULES -->
+  <section class="panel modules-panel">
+    <div class="hero">
+      <img src="/art/scryvane-hero-4k.png" alt="">
+      <div class="hero-fade"></div>
+      <span class="hero-tag">DECK // ALL CHANNELS NOMINAL</span>
+    </div>
+    <h2><span class="chev">◢</span> MODULES</h2>
+    <div id="modules"></div>
+
+    <h2 class="mt"><span class="chev">◢</span> QUICK ACTIONS</h2>
+    <div class="quick" id="quick">
+      <button class="qbtn" data-quick="status">status</button>
+      <button class="qbtn" data-quick="modules">modules</button>
+      <button class="qbtn" data-quick="tasks">tasks</button>
+      <button class="qbtn" data-quick="audit">audit</button>
+      <button class="qbtn" data-quick="help">help</button>
+      <button class="qbtn" data-quick="version">version</button>
+    </div>
+
+    <h2 class="mt"><span class="chev">◢</span> IDENTITY</h2>
+    <div class="identity">
+      <img src="/art/scryvane-emblem-4k.png" alt="Scryvane emblem">
+      <div class="identity-text">
+        <b>SCRYVANE</b>
+        <span>standalone · zero cloud · stdlib only</span>
+        <span id="identity-mods">modules: —</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONSOLE -->
+  <section class="panel console-panel">
+    <h2><span class="chev">◢</span> CONSOLE</h2>
+    <div class="console" id="console" tabindex="0" aria-live="polite"></div>
+    <form class="cmdline" id="cmdform" autocomplete="off">
+      <span class="prompt">❯</span>
+      <input id="cmd" type="text" maxlength="512" spellcheck="false"
+             placeholder="type a command — help, status, run astracradle.diagnose …"
+             aria-label="command input">
+      <button type="submit">EXEC</button>
+    </form>
+  </section>
+
+  <!-- FEEDS + TASKS -->
+  <section class="panel tasks-panel">
+    <h2><span class="chev">◢</span> LIVE FEEDS</h2>
+    <div class="feed-hero">
+      <img src="/art/scryvane-radar-4k.png" alt="">
+      <div class="hero-fade"></div>
+      <span class="hero-tag">INFORMATION STREAMS · MODULES MINIMIZED</span>
+    </div>
+    <div id="feeds" class="feeds"><p class="dim">polling module feeds…</p></div>
+
+    <h2 class="mt"><span class="chev">◢</span> TASK RAIL</h2>
+    <div id="tasks" class="tasks"><p class="dim">no tasks yet</p></div>
+
+    <h2 class="mt"><span class="chev">◢</span> AUDIT</h2>
+    <div id="audit" class="audit"><p class="dim">token-gated · loads on demand</p></div>
+    <button class="ghost" id="audit-refresh">refresh audit</button>
+  </section>
+</main>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-backdrop hidden" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h3 id="modal-title">CONFIRM ACTION</h3>
+    <p class="modal-label" id="modal-label"></p>
+    <p class="modal-desc" id="modal-desc"></p>
+    <div class="modal-flags" id="modal-flags"></div>
+    <div class="modal-row">
+      <button class="danger" id="modal-run">RUN ANYWAY</button>
+      <button class="ghost" id="modal-cancel">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

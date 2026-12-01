@@ -1,0 +1,19 @@
+# This checkout's home directory also holds unrelated things (the AstraCradle
+# dependency clone, uploads, caches). The repository is ONLY the `scryvane`
+# package — everything else is ignored, so nothing stray can be committed.
+/*
+!/scryvane/
+!/.github/
+!/README.md
+!/.gitignore
+
+# --- inside the package: never commit generated state --------------------
+**/__pycache__/
+**/*.pyc
+*.egg-info/
+scryvane/logs/*.jsonl
+scryvane/logs/*.log
+
+# raw evidence from test rounds (the markdown summaries ARE committed)
+scryvane/attacks/rounds/
+scryvane/quality/reports/*.json
