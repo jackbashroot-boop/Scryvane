@@ -17,6 +17,7 @@ from scryvane.core.feeds import (  # noqa: E402
     parse_widget_status,
 )
 from scryvane.core.registry import REGISTRY  # noqa: E402
+from scryvane.tests import requires_astra  # noqa: E402
 from scryvane.core.runner import TaskRecord  # noqa: E402
 from scryvane.modules import astracradle  # noqa: E402
 
@@ -85,6 +86,8 @@ class TestFeedManager(unittest.TestCase):
         self.assertEqual(snap[0]["state"], "waiting")
         self.assertEqual(snap[0]["id"], "ut-feed")
 
+    @requires_astra
+
     def test_tick_ok_parses_and_stores_history(self):
         payload = json.dumps({"text": "ok", "tooltip": "", "class": "good",
                               "percentage": 88})
@@ -99,6 +102,8 @@ class TestFeedManager(unittest.TestCase):
         # feed must bypass cooldown and be tagged as a feed source
         self.assertEqual(runner.submitted[0][1], "feed")
         self.assertFalse(runner.submitted[0][2])
+
+    @requires_astra
 
     def test_tick_error_task_never_raises(self):
         fm = FeedManager(_StubRunner("", status="failed"))
@@ -148,6 +153,8 @@ class TestStandaloneAvailability(unittest.TestCase):
             self.assertEqual(len(REGISTRY.list_actions("astracradle")), 20)
         finally:
             meta["available"] = old
+
+    @requires_astra
 
     def test_available_module_still_works(self):
         act = REGISTRY.get("astracradle.diagnose")

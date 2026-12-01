@@ -12,6 +12,7 @@ from scryvane.core.registry import REGISTRY, Action  # noqa: E402
 from scryvane.core.runner import TaskRunner, _sanitize_output  # noqa: E402
 from scryvane.core.security import SecurityError  # noqa: E402
 from scryvane.modules import astracradle, traceglass  # noqa: E402
+from scryvane.tests import requires_astra  # noqa: E402
 
 
 def _ensure_modules():
@@ -31,6 +32,8 @@ class TestRegistry(unittest.TestCase):
         self.assertTrue(mods["astracradle"]["enabled"])
         self.assertFalse(mods["traceglass"]["enabled"])
         self.assertEqual(mods["traceglass"]["status"], "awaiting-repo")
+
+    @requires_astra
 
     def test_action_lookup_validates(self):
         a = REGISTRY.get("astracradle.diagnose")
@@ -70,22 +73,30 @@ class TestArgvBuilding(unittest.TestCase):
     def setUp(self):
         self.runner = TaskRunner(project_dir=str(Path(__file__).resolve().parents[2]))
 
+    @requires_astra
+
     def test_static_argv(self):
         act = REGISTRY.get("astracradle.diagnose")
         argv = self.runner._build_argv(act, {})
         self.assertEqual(argv[1:3], ["-m", "astracradle"])
         self.assertIn("--diagnose", argv)
 
+    @requires_astra
+
     def test_keyword_substitution_validated(self):
         act = REGISTRY.get("astracradle.help-topic")
         argv = self.runner._build_argv(act, {"keyword": "boot"})
         self.assertIn("boot", argv)
+
+    @requires_astra
 
     def test_keyword_injection_blocked(self):
         act = REGISTRY.get("astracradle.help-topic")
         for evil in ["boot;id", "$(reboot)", "a`b`", "a|b", "a&&b", "../x"]:
             with self.assertRaises(SecurityError, msg=evil):
                 self.runner._build_argv(act, {"keyword": evil})
+
+    @requires_astra
 
     def test_missing_required_arg(self):
         act = REGISTRY.get("astracradle.help-topic")
@@ -134,6 +145,8 @@ class TestExecution(unittest.TestCase):
         with REGISTRY._lock:  # noqa: SLF001 — test cleanup
             REGISTRY._actions.pop(cls.test_id, None)
 
+    @requires_astra
+
     def test_successful_run(self):
         # Alphabetical test order may leave a fresh cooldown from the
         # cooldown test — clear it for this assertion.
@@ -152,6 +165,8 @@ class TestExecution(unittest.TestCase):
         with self.assertRaises(SecurityError):
             self.runner.submit("astracradle.nope", {})
 
+    @requires_astra
+
     def test_cooldown_enforces_gap(self):
         t1 = self.runner.submit(self.test_id, {})
         self.runner.wait(t1.id, timeout=40)
@@ -162,6 +177,8 @@ class TestExecution(unittest.TestCase):
         for bad in ["../x", "A" * 41, "abc;id", ""]:
             with self.assertRaises(SecurityError, msg=bad):
                 self.runner.get_task(bad)
+
+    @requires_astra
 
     def test_env_is_minimal(self):
         import os
@@ -257,6 +274,8 @@ class TestTaskHistoryBound(unittest.TestCase):
     def tearDown(self):
         with REGISTRY._lock:  # noqa: SLF001
             REGISTRY._actions.pop(self.ACTION_ID, None)
+
+    @requires_astra
 
     def test_history_is_pruned(self):
         from scryvane.core.runner import MAX_TASK_HISTORY

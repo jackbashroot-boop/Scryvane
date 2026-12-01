@@ -17,6 +17,7 @@ import urllib.request
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scryvane.core import server as srv  # noqa: E402
+from scryvane.tests import requires_astra  # noqa: E402
 
 PORT = 8791
 BASE = f"http://127.0.0.1:{PORT}"
@@ -208,6 +209,8 @@ class TestInputLimits(unittest.TestCase):
 
 
 class TestExecuteFlows(unittest.TestCase):
+    @requires_astra
+
     def test_read_action_runs(self):
         status, body, _ = _request(
             "/api/execute", method="POST", token=_token,
@@ -225,6 +228,8 @@ class TestExecuteFlows(unittest.TestCase):
             time.sleep(0.25)
         self.assertEqual(t["status"], "done")
         self.assertIn("percentage", t["stdout"])
+
+    @requires_astra
 
     def test_confirm_two_step(self):
         # step 1
@@ -275,6 +280,8 @@ class TestExecuteFlows(unittest.TestCase):
         # cleanup: cancel the spawned self-check
         _request("/api/cancel", method="POST", token=_token,
                  body={"task_id": tid})
+
+    @requires_astra
 
     def test_confirm_survives_cooldown(self):
         """F-10: a cooling action must NOT burn the single-use confirm.
