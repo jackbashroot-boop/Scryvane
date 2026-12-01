@@ -110,18 +110,29 @@ atexit.register(_restore_all)
 
 
 def skipped_tests() -> set[str]:
-    """Names of tests that SKIP in this environment (missing dependencies)."""
-    env = dict(os.environ)
-    env["PYTHONPATH"] = str(ROOT)
+    """Names of tests that SKIP here (missing dependency), via the loader.
+
+    Reading the decorated objects is exact; parsing verbose output is brittle
+    (unittest wraps long test descriptions, which hid a skip and produced a
+    phantom mutation survivor).
+    """
     try:
-        p = subprocess.run(
-            [sys.executable, "-m", "unittest", "discover", "-v",
-             "-s", "scryvane/tests", "-t", "."],
-            cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
-    except subprocess.TimeoutExpired:
+        import unittest
+        suite = unittest.TestLoader().discover(
+            str(ROOT / "scryvane" / "tests"), top_level_dir=str(ROOT))
+    except Exception:
         return set()
-    return set(re.findall(r"(test_[A-Za-z0-9_]+) \(.*?\) \.\.\. skipped",
-                          p.stdout + p.stderr))
+    names: set[str] = set()
+
+    def walk(node) -> None:
+        if isinstance(node, unittest.TestSuite):
+            for child in node:
+                walk(child)
+        elif getattr(node, "__unittest_skip__", False):
+            names.add(node._testMethodName)  # noqa: SLF001
+
+    walk(suite)
+    return names
 
 
 def run_suite(timeout: float = 180.0) -> tuple[int, str]:
