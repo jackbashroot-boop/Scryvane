@@ -41,6 +41,11 @@ class Action:
     mutating: bool = False         # action can change system state
     confirm_token: str | None = None  # filled at runtime for two-step flow
     pythonpath: tuple[str, ...] = ()   # extra sys.path entries for the child
+    #: interpreter to run the child with. ``None`` = Scryvane's own python.
+    #: Only used for modules that ship their own environment (a venv); the
+    #: runner refuses anything that is not an executable python inside the
+    #: module's checkout.
+    python: str | None = None
 
     @property
     def full_id(self) -> str:
@@ -150,6 +155,10 @@ class Registry:
                         "network": a.network,
                         "mutating": a.mutating,
                         "timeout_s": a.timeout_s,
+                        # Which interpreter runs it; None means Scryvane's own.
+                        # Surfaced so the UI can show a module running under
+                        # its own virtualenv instead of hiding that fact.
+                        "python": a.python,
                     }
                 )
             return out

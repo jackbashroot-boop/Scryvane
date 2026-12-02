@@ -1,45 +1,37 @@
 {
-  "name": "Traceglass",
-  "version": "1.0.0",
-  "description": "Find things, people, places, items \u2014 everything.",
+  "name": "TraceGlass",
+  "version": "0.6.0",
+  "description": "Local-first, master-password-protected workbench for lawful public-data research across people, domains, public IPs, URLs, emails, usernames and phone metadata.",
+  "python": ".venv/bin/python",
   "actions": [
     {
-      "id": "find",
-      "label": "Find anything",
-      "description": "Query Traceglass for people, places or items.",
+      "id": "version",
+      "label": "TraceGlass version",
+      "description": "Print the installed TraceGlass version. Local only, no network, no unlock.",
       "risk": "read",
-      "argv": [
-        "-m",
-        "traceglass",
-        "find",
-        "{args.query}"
-      ],
-      "args": [
-        [
-          "query",
-          "keyword",
-          "what to look for"
-        ]
-      ],
-      "tags": [
-        "search"
-      ],
-      "timeout_s": 120
+      "argv": ["-m", "traceglass", "version"],
+      "tags": ["meta"],
+      "timeout_s": 60
     },
     {
-      "id": "version",
-      "label": "Traceglass version",
-      "description": "Print the installed Traceglass version.",
-      "risk": "read",
-      "argv": [
-        "-m",
-        "traceglass",
-        "--version"
-      ],
-      "tags": [
-        "meta"
-      ],
-      "timeout_s": 30
+      "id": "scan",
+      "label": "Scan a target",
+      "description": "Register a target in TraceGlass. Deliberately not driven from here: TraceGlass requires its master-password unlock and a five-minute, one-use preflight approval token bound to the exact plan. Use the TraceGlass UI (or its CLI) for scans so its approval and audit chain stay intact.",
+      "risk": "blocked",
+      "argv": ["-m", "traceglass", "scan", "{args.target}"],
+      "args": [["target", "keyword", "person, domain, IP, URL, email, username or phone"]],
+      "tags": ["network", "gated"],
+      "network": true,
+      "timeout_s": 600
+    },
+    {
+      "id": "serve",
+      "label": "Serve the TraceGlass UI",
+      "description": "Starts the TraceGlass web UI on loopback. Blocked here on purpose: it is a long-running server with its own lifecycle, so start it yourself (python -m traceglass serve) rather than through a task runner.",
+      "risk": "blocked",
+      "argv": ["-m", "traceglass", "serve", "--host", "127.0.0.1"],
+      "tags": ["server", "gated"],
+      "timeout_s": 600
     }
   ]
 }

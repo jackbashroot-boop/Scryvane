@@ -19,7 +19,7 @@ Scryvane/
 │   │                    system.py (version + update engine)
 │   ├── web/             Neon HUD UI (4 themes, live feeds, update tile)
 │   ├── art/             4 × 3840×2160 key art
-│   ├── tests/           174 cases (incl. updater, manifest, stack)
+│   ├── tests/           181 cases (incl. updater, manifest, stack)
 │   ├── attacks/         55-vector suite · 11 concurrent AI agents
 │   ├── packaging/       launcher · desktop entry · icon · installers
 │   └── quality/         the gauntlet: 10 techniques, 12 stages, randomized
@@ -49,6 +49,19 @@ export SCRYVANE_ASTRA_DIR="$PWD/AstraCradle"
 export SCRYVANE_TRACEGLASS_DIR="$PWD/Traceglass"
 ```
 
+Traceglass 0.6 is a Typer/FastAPI app with its own dependencies, so give it its
+own environment once (`python3 -m venv` + `pip install -e .`); it then runs
+under that interpreter, not Scryvane's:
+
+```fish
+fish scripts/setup-traceglass.fish ~/Traceglass   # creates .venv, installs, verifies
+```
+
+A checkout without that environment is reported as `connected — its CLI is not
+runnable here (missing Python dependencies)` with the exact fix, rather than
+showing tiles that would fail. See `docs/TRACEGLASS.md` for what Scryvane does
+and does not do with TraceGlass's vault and approval gates.
+
 Discovery order for every module: `$SCRYVANE_<MODULE>_DIR` → `<repo>/<Name>` →
 `<parent-of-repo>/<Name>`, and a candidate only counts if it really contains the
 module's package. One resolver (`core/module_path.py`) is shared by the adapter,
@@ -62,11 +75,17 @@ AstraCradle is driven through its own CLI flags. Traceglass publishes a
 the actions it wants to expose:
 
 ```json
-{"version": "1.0.0",
- "actions": [{"id": "find", "label": "Find anything", "risk": "read",
-              "argv": ["-m", "traceglass", "find", "{args.query}"],
-              "args": [["query", "keyword", "what to look for"]]}]}
+{"version": "0.6.0",
+ "python": ".venv/bin/python",
+ "actions": [{"id": "version", "label": "TraceGlass version", "risk": "read",
+              "argv": ["-m", "traceglass", "version"]},
+             {"id": "scan", "label": "Scan a target", "risk": "blocked",
+              "argv": ["-m", "traceglass", "scan", "{args.target}"]}]}
 ```
+
+`risk: blocked` is deliberate for TraceGlass's scanning verbs: its master
+password and five-minute, one-use plan approval stay with the human, and a tile
+that quietly satisfied them would be a rubber stamp.
 
 Scryvane never guesses another program's verbs: no manifest means the module
 shows as connected-but-quiet with zero actions, and a manifest that fails
@@ -106,8 +125,8 @@ python3 scryvane/quality/gauntlet.py --quick  # pre-commit round
 
 Randomized stage order, ten techniques across twelve stages: **fuzzing ·
 boundary/edge · negative · stress · soak/endurance · fault injection/chaos ·
-mutation testing · optimize & prune · stack matrix · adversarial** (174 unit
-cases + 55 attack vectors + 11 concurrent AI agents). Exit code = number of
+mutation testing · optimize & prune · stack matrix · adversarial** (181 unit
+cases + 57 attack vectors + 11 concurrent AI agents). Exit code = number of
 findings.
 
 The **stack matrix** stage boots the server in all four supported
@@ -122,7 +141,7 @@ idle RSS 24 MB · page p50 1 ms · first-paint 11 KB · 0 prune candidates.
 
 | | with AstraCradle | standalone (bare clone) |
 |---|---|---|
-| unit + integration | 116 passed | 102 passed, **14 skipped** |
+| unit + integration | 181 passed | 167 passed, **14 skipped** |
 | attack vectors | 48/48 blocked | **39/39 blocked, 9 skipped** |
 | mutation score | **11/11** killed | **8/8** killed, 3 unassessable |
 | gauntlet findings | **0** | **0** |

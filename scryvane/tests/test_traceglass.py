@@ -12,10 +12,12 @@ import importlib
 import json
 import os
 import shutil
+import sys
 import tempfile
 import unittest
 
-from scryvane.core.registry import REGISTRY
+from scryvane.core.registry import REGISTRY, Action
+from scryvane.core.runner import TaskRunner
 from scryvane.modules import traceglass as tg
 
 
@@ -212,3 +214,75 @@ class TestReconnect(ManifestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestModuleInterpreter(ManifestCase):
+    """A module may name its own python — but only a real one, inside itself.
+
+    TraceGlass is a Typer/FastAPI app with third-party dependencies, so it is
+    driven through its own virtualenv. A venv's ``bin/python`` is a symlink out
+    to the system interpreter, which is exactly the case a naive "must resolve
+    inside the checkout" rule would reject.
+    """
+
+    def _venv_like(self, name: str = ".venv/bin/python") -> str:
+        """Create a python-shaped symlink inside the checkout, like a venv does."""
+        target = os.path.join(self.root, name)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        os.symlink(os.path.realpath(sys.executable), target)
+        return target
+
+    def test_venv_symlink_is_accepted(self):
+        self._venv_like()
+        got = tg._interpreter_for(self.root, {"python": ".venv/bin/python"})
+        self.assertEqual(got, os.path.join(self.root, ".venv", "bin", "python"))
+
+    def test_absolute_path_inside_checkout_is_accepted(self):
+        target = self._venv_like()
+        self.assertEqual(
+            tg._interpreter_for(self.root, {"python": target}), target)
+
+    def test_escape_is_rejected(self):
+        self.assertIsNone(
+            tg._interpreter_for(self.root, {"python": "../../bin/sh"}))
+        self.assertIsNone(
+            tg._interpreter_for(self.root, {"python": "/bin/sh"}))
+
+    def test_symlink_to_a_non_python_is_rejected(self):
+        target = os.path.join(self.root, ".venv/bin/python")
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        os.symlink("/bin/sh", target)
+        self.assertIsNone(
+            tg._interpreter_for(self.root, {"python": ".venv/bin/python"}))
+
+    def test_missing_or_bogus_python_is_ignored(self):
+        self.assertIsNone(
+            tg._interpreter_for(self.root, {"python": ".venv/bin/python"}))
+        self.assertIsNone(tg._interpreter_for(self.root, {"python": 42}))
+        self.assertIsNone(tg._interpreter_for(self.root, {"python": "   "}))
+        self.assertIsNone(tg._interpreter_for(self.root, {}))
+
+    def test_manifest_python_reaches_the_action(self):
+        self._venv_like()
+        self.write({"version": "9.9.9", "python": ".venv/bin/python",
+                    "actions": [{"id": "version", "argv": ["-m", "x", "version"]}]})
+        _, actions = self.register()
+        self.assertTrue(actions)
+        self.assertEqual(actions[0]["python"],
+                         os.path.join(self.root, ".venv", "bin", "python"))
+
+    def test_runner_reraises_a_rejected_interpreter_to_its_own(self):
+        runner = TaskRunner(project_dir=self.root)
+        act = Action(id="t", module=tg.MODULE_ID, label="t", description="",
+                     risk="read", argv=("-m", "traceglass", "version"),
+                     python=os.path.join(self.root, ".venv/bin/python"),
+                     pythonpath=(self.root,))
+        # not created yet -> fall back, never run an arbitrary binary
+        self.assertEqual(runner._interpreter(act), sys.executable)
+        self._venv_like()
+        self.assertEqual(runner._interpreter(act),
+                         os.path.join(self.root, ".venv", "bin", "python"))
+        # symlinked to a shell -> still refuses
+        os.unlink(act.python)
+        os.symlink("/bin/sh", act.python)
+        self.assertEqual(runner._interpreter(act), sys.executable)

@@ -203,11 +203,44 @@ class TaskRunner:
             task.status = "killed"
         return killed
 
-    def _build_argv(self, act: Action, args: dict[str, str]) -> list[str]:
-        """Assemble argv from the registry template + validated args."""
+    def _interpreter(self, act: Action) -> str:
+        """Which python runs this action.
+
+        Modules may ship their own environment (TraceGlass is a Typer/FastAPI
+        app with third-party deps), so an action can name an interpreter. That
+        is a code-execution choice made by module *data*, so it is locked down:
+        the file must exist, be executable, live inside the module's own
+        checkout, and be a python. Anything else silently falls back to
+        Scryvane's interpreter rather than running an arbitrary binary.
+
+        Containment is checked on the *logical* path, not its realpath, because
+        a virtualenv's ``bin/python`` is normally a symlink to the system
+        interpreter — resolving it would land outside the checkout and reject
+        every venv. The symlink target is validated separately, so a symlink
+        called ``python`` that points at ``/bin/sh`` is still refused.
+        """
         import sys
 
-        argv: list[str] = [sys.executable]
+        if not act.python:
+            return sys.executable
+        candidate = os.path.normpath(act.python)
+        if not os.path.isabs(candidate):
+            return sys.executable
+        if not os.path.isfile(candidate) or not os.access(candidate, os.X_OK):
+            return sys.executable
+        if not os.path.basename(candidate).startswith("python"):
+            return sys.executable
+        # A symlink is fine only if it also resolves to something python-ish.
+        if not os.path.basename(os.path.realpath(candidate)).startswith("python"):
+            return sys.executable
+        roots = [os.path.normpath(p) for p in act.pythonpath if os.path.isdir(p)]
+        if not any(candidate.startswith(root + os.sep) for root in roots):
+            return sys.executable
+        return candidate
+
+    def _build_argv(self, act: Action, args: dict[str, str]) -> list[str]:
+        """Assemble argv from the registry template + validated args."""
+        argv: list[str] = [self._interpreter(act)]
         for token in act.argv:
             if token.startswith("{args.") and token.endswith("}"):
                 name = token[len("{args."):-1]

@@ -16,7 +16,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -57,7 +59,7 @@ def record(name, passed, detail=""):
 
 SKIPPED: list[tuple[str, str]] = []
 STANDALONE_WHY = "AstraCradle not present (standalone)"
-EXPECTED_VECTORS = 55  # executed + skipped must always add up to this
+EXPECTED_VECTORS = 57  # executed + skipped must always add up to this
 
 
 def module_available(token) -> bool:
@@ -488,6 +490,42 @@ def phase_update_surface(token):
                         "args": {"remote": "https://evil.example/x/y"}}, token=token)
     leak = b"evil.example" in b and s == 200
     record("K7 extra args cannot redirect the updater", not leak, f"got {s}")
+
+    # K8 — the module `python` key is code execution chosen by *module data*.
+    # A manifest must not be able to aim an action at a binary outside its own
+    # checkout: no traversal, no absolute path elsewhere, no dot-dot tricks.
+    from scryvane.modules import traceglass as _tg
+    root = tempfile.mkdtemp(prefix="k8-")
+    try:
+        escapes = ["../../bin/sh", "/bin/sh", "/usr/bin/python3", "..",
+                   ".venv/bin/../../../../bin/sh", "~/../../bin/sh"]
+        accepted = [p for p in escapes
+                    if _tg._interpreter_for(root, {"python": p}) is not None]
+        record("K8 module interpreter cannot escape its checkout",
+               not accepted, f"accepted {accepted[:2]}")
+
+        # K9 — a file *named* python that is really a shell, reached by the
+        # symlink indirection a virtualenv normally uses.
+        from scryvane.core.registry import Action as _Act
+        from scryvane.core.runner import TaskRunner as _TR
+        os.makedirs(os.path.join(root, ".venv", "bin"))
+        link = os.path.join(root, ".venv", "bin", "python")
+        os.symlink("/bin/sh", link)
+        via_adapter = _tg._interpreter_for(root, {"python": ".venv/bin/python"})
+        runner = _TR(project_dir=root)
+        try:
+            act = _Act(id="k9", module="traceglass", label="k9",
+                       description="", risk="read",
+                       argv=("-m", "traceglass", "version"),
+                       python=link, pythonpath=(root,))
+            via_runner = runner._interpreter(act)
+        finally:
+            runner.shutdown()
+        record("K9 a python symlink to a shell is refused",
+               via_adapter is None and via_runner != link,
+               f"adapter={via_adapter} runner={via_runner}")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def phase_task_abuse(token):

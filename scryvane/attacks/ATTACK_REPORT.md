@@ -1,8 +1,8 @@
 # Scryvane — Adversarial Attack Report
 
-Target: `http://127.0.0.1:41221`  ·  Executed: 2026-12-02 11:26:09 UTC
+Target: `http://127.0.0.1:8787`  ·  Executed: 2026-12-02 11:48:28 UTC
 
-**Score: 55/55 attack vectors blocked**
+**Score: 57/57 attack vectors blocked**
 
 | # | Vector | Verdict | Detail |
 |---|--------|---------|--------|
@@ -45,19 +45,21 @@ Target: `http://127.0.0.1:41221`  ·  Executed: 2026-12-02 11:26:09 UTC
 | 37 | G6b untampered confirm survives replay → 200 | ✅ blocked | got 200 |
 | 38 | G7 blocked action → 403 | ✅ blocked | got 403 |
 | 39 | G8 blocked wifi-optimize → 403 | ✅ blocked | got 403 |
-| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': 'NxEYAeQowk026GQYNc5ypp9YUvrk8rtl', 'la |
+| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': '_kfGxPsO1wjyYODGSSpoCW_yG6h-cdXK', 'la |
 | 41 | K2 update-status leaks no credentials | ✅ blocked | got 200 |
 | 42 | K3 update-apply without session → 401/429 | ✅ blocked | got 401 |
 | 43 | K4 reconnect without session → 401/429 | ✅ blocked | got 401 |
 | 44 | K5 reconnect via GET is not routed | ✅ blocked | got 404 |
 | 45 | K6 reconnect ignores a garbage body | ✅ blocked | got 400 |
 | 46 | K7 extra args cannot redirect the updater | ✅ blocked | got 200 |
-| 47 | H1 7 task-id traversal/injection attempts rejected | ✅ blocked |  |
-| 48 | H2 cancel traversal → benign reject (no crash) | ✅ blocked | got 400 |
-| 49 | H3 cancel non-string id → 400 | ✅ blocked | got 400 |
-| 50 | I1 dangerous methods rejected (no 2xx) | ✅ blocked |  |
-| 51 | I2 70KB header rejected | ✅ blocked | got 431 |
-| 52 | J1 index has no debug/paths/secrets | ✅ blocked | [] |
-| 53 | J2 status JSON has no stack traces | ✅ blocked |  |
-| 54 | J3 Server header minimal | ✅ blocked | Scryvane  |
-| 55 | J4 audit log has no token material | ✅ blocked | status=200 |
+| 47 | K8 module interpreter cannot escape its checkout | ✅ blocked | accepted [] |
+| 48 | K9 a python symlink to a shell is refused | ✅ blocked | adapter=None runner=/usr/local/bin/python3 |
+| 49 | H1 7 task-id traversal/injection attempts rejected | ✅ blocked |  |
+| 50 | H2 cancel traversal → benign reject (no crash) | ✅ blocked | got 400 |
+| 51 | H3 cancel non-string id → 400 | ✅ blocked | got 400 |
+| 52 | I1 dangerous methods rejected (no 2xx) | ✅ blocked |  |
+| 53 | I2 70KB header rejected | ✅ blocked | got 431 |
+| 54 | J1 index has no debug/paths/secrets | ✅ blocked | [] |
+| 55 | J2 status JSON has no stack traces | ✅ blocked |  |
+| 56 | J3 Server header minimal | ✅ blocked | Scryvane  |
+| 57 | J4 audit log has no token material | ✅ blocked | status=200 |
