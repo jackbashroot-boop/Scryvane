@@ -526,6 +526,12 @@ class ScryvaneHandler(BaseHTTPRequestHandler):
                 self._handle_execute(body, ip)
             elif path == "/api/command":
                 self._handle_command(body, ip)
+            elif path == "/api/reconnect":
+                # Same code path the updater uses after a module checkout
+                # changes: re-discover, re-read manifests, rebuild actions.
+                payload = refresh_modules()
+                AUDIT.record("module-reconnect", "manual", _client_ip(self))
+                self._send(*_json({"ok": True, "modules": payload["modules"]}))
             elif path == "/api/cancel":
                 self._handle_cancel(body, ip)
             else:

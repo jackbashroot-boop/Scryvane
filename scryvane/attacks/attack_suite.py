@@ -57,7 +57,7 @@ def record(name, passed, detail=""):
 
 SKIPPED: list[tuple[str, str]] = []
 STANDALONE_WHY = "AstraCradle not present (standalone)"
-EXPECTED_VECTORS = 52  # executed + skipped must always add up to this
+EXPECTED_VECTORS = 55  # executed + skipped must always add up to this
 
 
 def module_available(token) -> bool:
@@ -472,12 +472,22 @@ def phase_update_surface(token):
                   body={"action_id": "system.update-apply"})   # no token
     record("K3 update-apply without session → 401/429", s in (401, 429), f"got {s}")
 
-    # K4 — a redirect cannot talk us into fetching an unvetted remote.
+    # K4 — the reconnect endpoint must be session-gated like everything else.
+    s, _, _ = hit("/api/reconnect", method="POST")            # no token
+    record("K4 reconnect without session → 401/429", s in (401, 429), f"got {s}")
+    s, _, _ = hit("/api/reconnect", token=token)              # GET, not POST
+    record("K5 reconnect via GET is not routed", s in (404, 405, 401), f"got {s}")
+    s, _, _ = hit("/api/reconnect", method="POST", token=token,
+                  raw_body=b"not json")
+    record("K6 reconnect ignores a garbage body", s in (200, 400, 403, 429),
+           f"got {s}")
+
+    # K7 — a redirect cannot talk us into fetching an unvetted remote.
     s, b, _ = hit("/api/execute", method="POST",
                   body={"action_id": "system.update-apply",
                         "args": {"remote": "https://evil.example/x/y"}}, token=token)
     leak = b"evil.example" in b and s == 200
-    record("K4 extra args cannot redirect the updater", not leak, f"got {s}")
+    record("K7 extra args cannot redirect the updater", not leak, f"got {s}")
 
 
 def phase_task_abuse(token):

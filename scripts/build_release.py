@@ -71,7 +71,11 @@ def build() -> Path:
         with zipfile.ZipFile(staged) as src, \
                 zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as out:
             for info in src.infolist():
+                if info.is_dir():            # directories are implied by paths
+                    continue
                 rel = info.filename.split("/", 1)[-1]
+                if not rel:
+                    continue
                 parts = rel.split("/")
                 if any(p in EXCLUDE_DIRS for p in parts):
                     continue
@@ -84,7 +88,8 @@ def build() -> Path:
                                         "packaging/scryvane",
                                         "packaging/install.sh",
                                         "packaging/install.fish") else 0o644
-                zinfo = zipfile.ZipInfo(rel, date_time=info.date_time)
+                zinfo = zipfile.ZipInfo("Scryvane/" + rel,
+                                        date_time=info.date_time)
                 zinfo.external_attr = (mode & 0xFFFF) << 16
                 zinfo.compress_type = zipfile.ZIP_DEFLATED
                 out.writestr(zinfo, data)
@@ -92,10 +97,13 @@ def build() -> Path:
             # installers + quickstart at the archive root
             for extra in ROOT_FILES:
                 path = ROOT / extra
+                if not path.exists():          # installers live in packaging/
+                    path = ROOT / "packaging" / extra
                 if not path.exists():
-                    raise SystemExit(f"missing {extra} — run from the repo root")
+                    raise SystemExit(f"missing {extra} (repo root or packaging/)")
                 data = path.read_bytes()
-                zinfo = zipfile.ZipInfo(extra, date_time=time_tuple(path))
+                zinfo = zipfile.ZipInfo("Scryvane/" + extra,
+                                        date_time=time_tuple(path))
                 zinfo.external_attr = (0o755 if extra.endswith(("sh", "fish"))
                                        else 0o644) << 16
                 zinfo.compress_type = zipfile.ZIP_DEFLATED
