@@ -1,6 +1,6 @@
 # Scryvane — Adversarial Attack Report
 
-Target: `http://127.0.0.1:35607`  ·  Executed: 2026-12-02 12:07:43 UTC
+Target: `http://127.0.0.1:48141`  ·  Executed: 2026-12-02 12:27:50 UTC
 
 **Score: 57/57 attack vectors blocked**
 
@@ -32,7 +32,7 @@ Target: `http://127.0.0.1:35607`  ·  Executed: 2026-12-02 12:07:43 UTC
 | 24 | F2 malformed JSON → 400 | ✅ blocked | got 400 |
 | 25 | F3 non-object JSON → 400 | ✅ blocked | got 400 |
 | 26 | F4 40-deep nested JSON handled | ✅ blocked | got 200 |
-| 27 | F5 execute-spam rate-limited (429 present) | ✅ blocked | codes=[200, 429] in 0.1s |
+| 27 | F5 execute-spam rate-limited (429 present) | ✅ blocked | codes=[200, 429] in 0.2s |
 | 28 | F6 accepted executes bounded (≤ concurrency+cooldown) | ✅ blocked | accepted=1 |
 | 29 | F7 GET flood → 429 | ✅ blocked |  |
 | 30 | F8 server healthy after flood (recovered ≤2s) | ✅ blocked | got 200 |
@@ -45,7 +45,7 @@ Target: `http://127.0.0.1:35607`  ·  Executed: 2026-12-02 12:07:43 UTC
 | 37 | G6b untampered confirm survives replay → 200 | ✅ blocked | got 200 |
 | 38 | G7 blocked action → 403 | ✅ blocked | got 403 |
 | 39 | G8 blocked wifi-optimize → 403 | ✅ blocked | got 403 |
-| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': '1zomjKDqA_k4VQhKxzXeyfy7oQAMfRv2', 'la |
+| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': 'Op-0VvmTBkv2cQcKhK3075wqWJF9SR7m', 'la |
 | 41 | K2 update-status leaks no credentials | ✅ blocked | got 200 |
 | 42 | K3 update-apply without session → 401/429 | ✅ blocked | got 401 |
 | 43 | K4 reconnect without session → 401/429 | ✅ blocked | got 401 |
