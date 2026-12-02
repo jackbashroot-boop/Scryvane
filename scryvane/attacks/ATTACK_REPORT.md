@@ -1,8 +1,8 @@
 # Scryvane — Adversarial Attack Report
 
-Target: `http://127.0.0.1:44319`  ·  Executed: 2026-12-02 00:13:19 UTC
+Target: `http://127.0.0.1:41221`  ·  Executed: 2026-12-02 11:26:09 UTC
 
-**Score: 52/52 attack vectors blocked**
+**Score: 55/55 attack vectors blocked**
 
 | # | Vector | Verdict | Detail |
 |---|--------|---------|--------|
@@ -45,16 +45,19 @@ Target: `http://127.0.0.1:44319`  ·  Executed: 2026-12-02 00:13:19 UTC
 | 37 | G6b untampered confirm survives replay → 200 | ✅ blocked | got 200 |
 | 38 | G7 blocked action → 403 | ✅ blocked | got 403 |
 | 39 | G8 blocked wifi-optimize → 403 | ✅ blocked | got 403 |
-| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': 'L-Rp16EqMF1RiIv9RGS6I9sLWE5VA9Wk', 'la |
+| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': 'NxEYAeQowk026GQYNc5ypp9YUvrk8rtl', 'la |
 | 41 | K2 update-status leaks no credentials | ✅ blocked | got 200 |
 | 42 | K3 update-apply without session → 401/429 | ✅ blocked | got 401 |
-| 43 | K4 extra args cannot redirect the updater | ✅ blocked | got 200 |
-| 44 | H1 7 task-id traversal/injection attempts rejected | ✅ blocked |  |
-| 45 | H2 cancel traversal → benign reject (no crash) | ✅ blocked | got 400 |
-| 46 | H3 cancel non-string id → 400 | ✅ blocked | got 400 |
-| 47 | I1 dangerous methods rejected (no 2xx) | ✅ blocked |  |
-| 48 | I2 70KB header rejected | ✅ blocked | got 431 |
-| 49 | J1 index has no debug/paths/secrets | ✅ blocked | [] |
-| 50 | J2 status JSON has no stack traces | ✅ blocked |  |
-| 51 | J3 Server header minimal | ✅ blocked | Scryvane  |
-| 52 | J4 audit log has no token material | ✅ blocked | status=200 |
+| 43 | K4 reconnect without session → 401/429 | ✅ blocked | got 401 |
+| 44 | K5 reconnect via GET is not routed | ✅ blocked | got 404 |
+| 45 | K6 reconnect ignores a garbage body | ✅ blocked | got 400 |
+| 46 | K7 extra args cannot redirect the updater | ✅ blocked | got 200 |
+| 47 | H1 7 task-id traversal/injection attempts rejected | ✅ blocked |  |
+| 48 | H2 cancel traversal → benign reject (no crash) | ✅ blocked | got 400 |
+| 49 | H3 cancel non-string id → 400 | ✅ blocked | got 400 |
+| 50 | I1 dangerous methods rejected (no 2xx) | ✅ blocked |  |
+| 51 | I2 70KB header rejected | ✅ blocked | got 431 |
+| 52 | J1 index has no debug/paths/secrets | ✅ blocked | [] |
+| 53 | J2 status JSON has no stack traces | ✅ blocked |  |
+| 54 | J3 Server header minimal | ✅ blocked | Scryvane  |
+| 55 | J4 audit log has no token material | ✅ blocked | status=200 |

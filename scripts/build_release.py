@@ -95,7 +95,11 @@ def build() -> Path:
                 out.writestr(zinfo, data)
 
             # installers + quickstart at the archive root
+            shipped = {i.filename.split("/", 1)[-1]
+                       for i in src.infolist()}
             for extra in ROOT_FILES:
+                if extra in shipped:        # already in the committed tree
+                    continue
                 path = ROOT / extra
                 if not path.exists():          # installers live in packaging/
                     path = ROOT / "packaging" / extra

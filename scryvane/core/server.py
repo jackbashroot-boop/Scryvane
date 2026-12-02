@@ -189,15 +189,20 @@ def refresh_modules() -> dict:
     from ..modules import system as _sys_mod
     from ..modules import traceglass as _tg
 
+    failures: list[str] = []
     for register in (_ac.register, _tg.register):
         try:
             register(force=True)
         except Exception as exc:      # a broken module must not kill the hub
-            print(f"module reconnect failed: {type(exc).__name__}: {exc}")
+            detail = f"{type(exc).__name__}: {exc}"
+            failures.append(detail)
+            AUDIT.record("module-reconnect-failed", detail)
     _sys_mod.register(version=__version__, force=True)
     mods = REGISTRY.list_modules()
-    AUDIT.record("module-reconnect", f"{len(mods)} module(s) re-registered")
-    return {"modules": mods}
+    AUDIT.record("module-reconnect",
+                 f"{len(mods)} module(s) re-registered"
+                 + (f", {len(failures)} failed" if failures else ""))
+    return {"modules": mods, "failures": failures}
 
 
 def _updater_summary() -> dict:
@@ -529,8 +534,7 @@ class ScryvaneHandler(BaseHTTPRequestHandler):
             elif path == "/api/reconnect":
                 # Same code path the updater uses after a module checkout
                 # changes: re-discover, re-read manifests, rebuild actions.
-                payload = refresh_modules()
-                AUDIT.record("module-reconnect", "manual", _client_ip(self))
+                payload = refresh_modules()   # records its own audit entry
                 self._send(*_json({"ok": True, "modules": payload["modules"]}))
             elif path == "/api/cancel":
                 self._handle_cancel(body, ip)
