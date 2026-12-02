@@ -197,6 +197,7 @@ def _updater_summary() -> dict:
         "running": st.get("running", False),
         "auto_restart": st.get("auto_restart", False),
         "current_head": st.get("current_head", ""),
+        "booted_at": st.get("booted_at", 0.0),
         "last_check": st.get("last_check", 0.0),
         "last_result": st.get("last_result", ""),
         "restart_pending": st.get("restart_pending", False),
