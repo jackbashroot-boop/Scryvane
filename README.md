@@ -95,7 +95,7 @@ registers **no** actions and says why. `docs/MODULE_CONTRACT.md` is the spec.
 ## Install it (desktop, one command)
 
 ```fish
-unzip scryvane-0.1.1.zip
+unzip scryvane-0.2.0.zip
 cd Scryvane
 fish install.sh --no-autostart   # fish: fish install.fish
 scryvane                          # or click the Scryvane icon in your menu
