@@ -9,7 +9,7 @@ Every build, every change, one command:
 It runs ALL of the techniques the operator asked for, in a RANDOMIZED order
 (seed printed so a failure is reproducible), against one dedicated server:
 
-    1  unit + integration suite          (116 cases)
+    1  unit + integration suite          (181 cases)
     2  fuzzing                q1         random/malformed input storms
     3  boundary/edge          q2         limits, off-by-one, unicode, wire
     4  negative testing       q3         wrong types/methods/auth carriers
@@ -18,8 +18,9 @@ It runs ALL of the techniques the operator asked for, in a RANDOMIZED order
     7  fault injection        q6         crashing/hanging/lying children, chaos
     8  mutation testing       q7         break the code, prove tests notice
     9  optimize & prune       q8         budgets + prune candidates
-   10  attack suite           48 vectors
+   10  attack suite           57 vectors
    11  AI swarm              11 concurrent agents
+   12  stack matrix            4 deployments (alone, +Astra, +TraceGlass, +both)
 
 Exit code = total findings (0 = clean). Findings are written to
 `quality/reports/<stamp>.json` and summarised in `quality/GAUNTLET_REPORT.md`.
@@ -49,6 +50,15 @@ def find_astra_dir() -> str | None:
     from scryvane.core.astra_path import find
 
     return find()
+
+
+def _vector_label() -> str:
+    """Say how many vectors this really is, rather than a stale number."""
+    try:
+        from scryvane.attacks.attack_suite import EXPECTED_VECTORS
+        return f"attack vectors ({EXPECTED_VECTORS})"
+    except Exception:
+        return "attack vectors"
 
 
 class Stage:
@@ -106,7 +116,7 @@ def build_stages(quick: bool, long: bool) -> list[Stage]:
               timeout=600),
         Stage("q9-stack", "stack matrix (4 deployments)", "qa",
               [py, "scryvane/quality/q9_stack.py"], timeout=900),
-        Stage("attack-suite", "attack vectors (52)", "attack",
+        Stage("attack-suite", _vector_label(), "attack",
               [py, "scryvane/attacks/attack_suite.py", "{url}"],
               needs_rig=True, timeout=600),
         Stage("swarm", "AI swarm (11 agents)", "swarm",

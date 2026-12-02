@@ -494,6 +494,13 @@ def phase_update_surface(token):
     # K8 — the module `python` key is code execution chosen by *module data*.
     # A manifest must not be able to aim an action at a binary outside its own
     # checkout: no traversal, no absolute path elsewhere, no dot-dot tricks.
+    # Imported here, not at module scope: this file is also run as a script
+    # (`python3 scryvane/attacks/attack_suite.py <base>`), where sys.path[0]
+    # is the attacks directory and the package is not importable.
+    _repo = os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))))
+    if _repo not in sys.path:
+        sys.path.insert(0, _repo)
     from scryvane.modules import traceglass as _tg
     root = tempfile.mkdtemp(prefix="k8-")
     try:
@@ -596,6 +603,12 @@ def main():
     print("=" * 70)
     print("SCRYVANE ADVERSARIAL SUITE")
     print(f"target: {BASE}")
+    if len(sys.argv) <= 1:
+        # The default is a convenience for a local run; silently testing
+        # somebody else's server (a preview instance, a second checkout) would
+        # produce findings about a deployment this suite never started.
+        print("note: no base URL given — defaulting to 127.0.0.1:8787. Pass the "
+              "URL of the server you mean to test.")
     print("=" * 70)
     token = get_token()
     if not token:
