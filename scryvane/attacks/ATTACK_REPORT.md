@@ -1,8 +1,8 @@
 # Scryvane — Adversarial Attack Report
 
-Target: `http://127.0.0.1:41557`  ·  Executed: 2026-12-01 23:24:43 UTC
+Target: `http://127.0.0.1:60681`  ·  Executed: 2026-12-01 23:58:40 UTC
 
-**Score: 48/48 attack vectors blocked**
+**Score: 52/52 attack vectors blocked**
 
 | # | Vector | Verdict | Detail |
 |---|--------|---------|--------|
@@ -32,7 +32,7 @@ Target: `http://127.0.0.1:41557`  ·  Executed: 2026-12-01 23:24:43 UTC
 | 24 | F2 malformed JSON → 400 | ✅ blocked | got 400 |
 | 25 | F3 non-object JSON → 400 | ✅ blocked | got 400 |
 | 26 | F4 40-deep nested JSON handled | ✅ blocked | got 200 |
-| 27 | F5 execute-spam rate-limited (429 present) | ✅ blocked | codes=[200, 429] in 0.1s |
+| 27 | F5 execute-spam rate-limited (429 present) | ✅ blocked | codes=[200, 429] in 0.2s |
 | 28 | F6 accepted executes bounded (≤ concurrency+cooldown) | ✅ blocked | accepted=1 |
 | 29 | F7 GET flood → 429 | ✅ blocked |  |
 | 30 | F8 server healthy after flood (recovered ≤2s) | ✅ blocked | got 200 |
@@ -45,12 +45,16 @@ Target: `http://127.0.0.1:41557`  ·  Executed: 2026-12-01 23:24:43 UTC
 | 37 | G6b untampered confirm survives replay → 200 | ✅ blocked | got 200 |
 | 38 | G7 blocked action → 403 | ✅ blocked | got 403 |
 | 39 | G8 blocked wifi-optimize → 403 | ✅ blocked | got 403 |
-| 40 | H1 7 task-id traversal/injection attempts rejected | ✅ blocked |  |
-| 41 | H2 cancel traversal → benign reject (no crash) | ✅ blocked | got 400 |
-| 42 | H3 cancel non-string id → 400 | ✅ blocked | got 400 |
-| 43 | I1 dangerous methods rejected (no 2xx) | ✅ blocked |  |
-| 44 | I2 70KB header rejected | ✅ blocked | got 431 |
-| 45 | J1 index has no debug/paths/secrets | ✅ blocked | [] |
-| 46 | J2 status JSON has no stack traces | ✅ blocked |  |
-| 47 | J3 Server header minimal | ✅ blocked | Scryvane  |
-| 48 | J4 audit log has no token material | ✅ blocked | status=200 |
+| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': '80yPSDYpH4S0Y802v2s5KblR7aoER9w9', 'la |
+| 41 | K2 update-status leaks no credentials | ✅ blocked | got 200 |
+| 42 | K3 update-apply without session → 401/429 | ✅ blocked | got 401 |
+| 43 | K4 extra args cannot redirect the updater | ✅ blocked | got 200 |
+| 44 | H1 7 task-id traversal/injection attempts rejected | ✅ blocked |  |
+| 45 | H2 cancel traversal → benign reject (no crash) | ✅ blocked | got 400 |
+| 46 | H3 cancel non-string id → 400 | ✅ blocked | got 400 |
+| 47 | I1 dangerous methods rejected (no 2xx) | ✅ blocked |  |
+| 48 | I2 70KB header rejected | ✅ blocked | got 431 |
+| 49 | J1 index has no debug/paths/secrets | ✅ blocked | [] |
+| 50 | J2 status JSON has no stack traces | ✅ blocked |  |
+| 51 | J3 Server header minimal | ✅ blocked | Scryvane  |
+| 52 | J4 audit log has no token material | ✅ blocked | status=200 |

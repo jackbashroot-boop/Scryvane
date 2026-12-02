@@ -57,7 +57,7 @@ def record(name, passed, detail=""):
 
 SKIPPED: list[tuple[str, str]] = []
 STANDALONE_WHY = "AstraCradle not present (standalone)"
-EXPECTED_VECTORS = 48  # executed + skipped must always add up to this
+EXPECTED_VECTORS = 52  # executed + skipped must always add up to this
 
 
 def module_available(token) -> bool:
@@ -432,6 +432,54 @@ def phase_blocked_actions(token):
     record("G8 blocked wifi-optimize → 403", s == 403, f"got {s}")
 
 
+def phase_update_surface(token):
+    """The update engine is the most powerful action in the program.
+
+    It pulls code and then runs it, so its guard rails are attack surface:
+    confirmation must be mandatory, and the read-only probes must never leak
+    token material.
+    """
+    section("K. UPDATE ENGINE SURFACE")
+
+    # K1 — pulling code without a confirmation must be impossible.
+    s, b, _ = hit("/api/execute", method="POST",
+                  body={"action_id": "system.update-apply"}, token=token)
+    if s == 200:
+        try:
+            data = json.loads(b)
+        except Exception:
+            data = {}
+        record("K1 update-apply demands confirmation", bool(data.get("needs_confirm")),
+               str(data)[:80])
+        ct = data.get("confirm_token")
+        if ct:  # never spend it: that would actually run an update
+            pass
+    else:
+        record("K1 update-apply demands confirmation", s in (403, 429),
+               f"got {s}")
+
+    # K2 — the status probe is local-only and must not echo secrets.
+    s, b, _ = hit("/api/execute", method="POST",
+                  body={"action_id": "system.update-status"}, token=token)
+    body = b.decode("utf-8", "replace") if isinstance(b, bytes) else str(b)
+    leaked = any(x in body for x in ("github_pat", "X-Scryvane-Token",
+                                    token[:8]))
+    record("K2 update-status leaks no credentials", s in (200, 202, 429) and not leaked,
+           f"got {s}")
+
+    # K3 — the update module is not reachable without a session.
+    s, _, _ = hit("/api/execute", method="POST",
+                  body={"action_id": "system.update-apply"})   # no token
+    record("K3 update-apply without session → 401/429", s in (401, 429), f"got {s}")
+
+    # K4 — a redirect cannot talk us into fetching an unvetted remote.
+    s, b, _ = hit("/api/execute", method="POST",
+                  body={"action_id": "system.update-apply",
+                        "args": {"remote": "https://evil.example/x/y"}}, token=token)
+    leak = b"evil.example" in b and s == 200
+    record("K4 extra args cannot redirect the updater", not leak, f"got {s}")
+
+
 def phase_task_abuse(token):
     from urllib.parse import quote
     section("H. TASK PLANE ABUSE")
@@ -520,6 +568,7 @@ def main():
     phase_dos(token)
     phase_confirm_session(token)
     phase_blocked_actions(token)
+    phase_update_surface(token)
     phase_task_abuse(token)
     phase_methods_protocol(token)
     phase_info_leak(token)

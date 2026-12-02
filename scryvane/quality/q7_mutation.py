@@ -73,6 +73,22 @@ MUTANTS: list[tuple[str, str, str, str, str]] = [
      "            if not REGISTRY.peek_confirm(token, action_id, args):",
      "            if False:",
      "dead confirmations accepted up to the cooldown gate"),
+    ("updater-host-allowlist", "core/updater.py",
+     "    if not host or host not in allowed_hosts():",
+     "    if not host:",
+     "updater pulls from any host (allowlist removed)"),
+    ("updater-dirty-guard", "core/updater.py",
+     "    if dirty_files(target.path):",
+     "    if False:",
+     "updater updates over uncommitted work"),
+    ("updater-ff-only", "core/updater.py",
+     '["merge", "--ff-only", "--quiet", "FETCH_HEAD"]',
+     '["merge", "--quiet", "FETCH_HEAD"]',
+     "updater merges instead of fast-forwarding (history rewritten)"),
+    ("updater-traceglass-argv", "modules/traceglass.py",
+     "            if not _LITERAL_RE.fullmatch(tok):",
+     "            if False:",
+     "manifest argv charset gate removed"),
 ]
 
 
@@ -84,6 +100,10 @@ COVERS: dict[str, tuple[str, ...]] = {
     "confirm-before-cooldown": ("test_confirm_survives_cooldown",),
     "confirm-liveness": ("test_confirm_two_step",),
     "auth/verify-empty-token": ("test_token", "test_auth", "test_verify"),
+    "updater-host-allowlist": ("test_rejects_other_hosts",),
+    "updater-dirty-guard": ("test_dirty_worktree_never_moves",),
+    "updater-ff-only": ("test_merge_refuses_non_fast_forward",),
+    "updater-traceglass-argv": ("test_shell_metacharacter_token_rejected",),
 }
 
 

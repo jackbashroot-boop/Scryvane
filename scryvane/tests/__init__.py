@@ -10,6 +10,11 @@ from __future__ import annotations
 import os
 import unittest
 
+# The update engine is on by default in production; a test process must never
+# reach the network or re-exec itself. Individual updater tests opt back in by
+# constructing AutoUpdater(...) directly with explicit arguments.
+os.environ.setdefault("SCRYVANE_AUTO_UPDATE", "0")
+
 
 def _astra_dir() -> str:
     # Shared resolver: the tests must agree with the module adapter and the

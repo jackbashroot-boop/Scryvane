@@ -104,6 +104,8 @@ def build_stages(quick: bool, long: bool) -> list[Stage]:
         Stage("q8-optimize", "optimize & prune", "qa",
               [py, "scryvane/quality/q8_optimize.py"], needs_rig=True,
               timeout=600),
+        Stage("q9-stack", "stack matrix (4 deployments)", "qa",
+              [py, "scryvane/quality/q9_stack.py"], timeout=900),
         Stage("attack-suite", "attack vectors (48)", "attack",
               [py, "scryvane/attacks/attack_suite.py", "{url}"],
               needs_rig=True, timeout=600),

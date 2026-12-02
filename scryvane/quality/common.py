@@ -82,11 +82,14 @@ class Rig:
     """A dedicated Scryvane server process for black-box stages."""
 
     def __init__(self, astra_dir: str | None = None, port: int | None = None,
-                 label: str = "rig") -> None:
+                 label: str = "rig", root: Path | None = None) -> None:
         self.port = port or _free_port()
         self.base = f"http://127.0.0.1:{self.port}"
         self.astra_dir = astra_dir
         self.label = label
+        # A rig can run a *copy* of the tree (the stack stage needs a layout
+        # with no vendored module checkouts, which the real root always has).
+        self.root = Path(root) if root else ROOT
         self.proc: subprocess.Popen | None = None
         self.token = ""
 
@@ -95,13 +98,14 @@ class Rig:
         env = dict(os.environ)
         env["SCRYVANE_PORT"] = str(self.port)
         env["SCRYVANE_HOST"] = "127.0.0.1"
-        env["PYTHONPATH"] = str(ROOT)
+        env["PYTHONPATH"] = str(self.root)
+        env["SCRYVANE_AUTO_UPDATE"] = "0"   # stages are deterministic: no pulling
         env.pop("SCRYVANE_ASTRA_DIR", None)
         if self.astra_dir:
             env["SCRYVANE_ASTRA_DIR"] = self.astra_dir
         self.proc = subprocess.Popen(
             [sys.executable, "-m", "scryvane.core.server"],
-            cwd=str(ROOT), env=env, stdout=subprocess.PIPE,
+            cwd=str(self.root), env=env, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, start_new_session=True,
         )
         deadline = time.time() + wait

@@ -28,10 +28,18 @@ _ensure_modules()
 
 class TestRegistry(unittest.TestCase):
     def test_modules_registered(self):
+        from scryvane.core.module_path import ASTRACRADLE, TRACEGLASS
+
         mods = {m["id"]: m for m in REGISTRY.list_modules()}
         self.assertTrue(mods["astracradle"]["enabled"])
-        self.assertFalse(mods["traceglass"]["enabled"])
-        self.assertEqual(mods["traceglass"]["status"], "awaiting-repo")
+        # Traceglass is a first-class module now: enabled, and its availability
+        # must agree with what the shared resolver reports (no guessing).
+        self.assertTrue(mods["traceglass"]["enabled"])
+        self.assertEqual(mods["traceglass"]["available"], TRACEGLASS.available())
+        self.assertIn(mods["traceglass"]["status"], ("ready", "connected", "unavailable"))
+        # The core module (self-update) is always present.
+        self.assertIn("system", mods)
+        self.assertTrue(mods["system"]["enabled"])
 
     @requires_astra
 

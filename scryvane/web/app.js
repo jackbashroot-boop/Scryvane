@@ -128,11 +128,40 @@ async function pollStatus() {
     $("#load-val").textContent = String(s.load1);
     $("#tasks-val").textContent = String(s.running_tasks);
     $("#hub-val").textContent = "online";
+    renderUpdater(s.updater);
     drawSpark(s.history);
   } catch (e) {
     $("#hub-val").textContent = "degraded";
     $("#hub-val").classList.remove("ok");
   }
+}
+
+/* ---------------- update engine ---------------- */
+function renderUpdater(u) {
+  const el = $("#upd-val");
+  if (!el) return;
+  if (!u || !u.enabled) {
+    el.textContent = "off";
+    el.classList.remove("ok", "warn");
+    return;
+  }
+  if (u.behind && u.behind.length) {
+    el.textContent = `↓${u.behind.length}`;
+    el.classList.add("warn");
+    el.classList.remove("ok");
+    el.title = "behind: " + u.behind.join(", ");
+    return;
+  }
+  el.classList.remove("warn");
+  el.classList.add("ok");
+  el.textContent = u.restart_pending ? "restart" : (u.running ? "auto" : "idle");
+  el.title = u.last_result || "up to date";
+}
+
+function wireUpdateTile() {
+  const tile = $("#upd-tile");
+  if (!tile) return;
+  tile.addEventListener("click", () => runAction("system.update-check", {}));
 }
 
 /* ---------------- modules & actions ---------------- */
@@ -545,6 +574,7 @@ async function boot() {
   clearNode(consoleEl);
   log("SCRYVANE online — session token accepted", "ok");
   log("standalone hub · modules feed information in while minimized", "sys");
+wireUpdateTile();
   log("type 'help' for commands · buttons map to AstraCradle's CLI", "sys");
   await refreshModules();
   await pollStatus();

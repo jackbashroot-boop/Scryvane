@@ -1,60 +1,33 @@
-"""Where is AstraCradle? One answer, used by everything that asks.
+"""Backwards-compatible shim for AstraCradle discovery.
 
-Scryvane is standalone by design: with no checkout it still starts, and every
-module-bound case reports *skipped* rather than failed. But the moment a
-checkout IS present, all three consumers — the module adapter, the unit tests
-and the quality stages — must agree, or you get the confusing state where the
-UI says "ready" while the suite says "skipped".
-
-Resolution order (first hit wins):
-
-1. ``$SCRYVANE_ASTRA_DIR``       — explicit, always authoritative
-2. ``<repo>/AstraCradle``        — vendored inside the repo
-3. ``<parent-of-repo>/AstraCradle`` — the usual `git clone` side-by-side layout
-
-A candidate only counts if it actually contains the importable ``astracradle``
-package, so an empty directory with the right name cannot masquerade as a
-working dependency.
+The generic implementation lives in :mod:`scryvane.core.module_path` (two
+modules now share it). This module stays so older imports keep working and so
+AstraCradle-specific call sites read naturally.
 """
 
 from __future__ import annotations
 
-import os
+from .module_path import ASTRACRADLE as _SPEC
+from .module_path import ROOT  # re-exported for callers
 
-# <repo>/scryvane/core/astra_path.py -> <repo>
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+__all__ = ["ROOT", "PACKAGE", "DEFAULT", "candidates", "find", "available",
+           "resolved"]
 
-#: the importable package a real checkout must contain
-PACKAGE = "astracradle"
-
-#: default location when nothing is found (kept for callers that want a path)
-DEFAULT = os.path.join(ROOT, "AstraCradle")
+PACKAGE = _SPEC.package
+DEFAULT = _SPEC.default
 
 
 def candidates() -> list[str]:
-    """Every directory worth probing, highest priority first."""
-    out: list[str] = []
-    env = os.environ.get("SCRYVANE_ASTRA_DIR")
-    if env:
-        out.append(env)
-    out.append(os.path.join(ROOT, "AstraCradle"))
-    out.append(os.path.join(os.path.dirname(ROOT), "AstraCradle"))
-    return out
+    return _SPEC.candidates()
 
 
 def find() -> str | None:
-    """Absolute path of a usable checkout, or ``None`` in standalone mode."""
-    for cand in candidates():
-        if cand and os.path.isdir(os.path.join(cand, PACKAGE)):
-            return os.path.abspath(cand)
-    return None
+    return _SPEC.find()
 
 
 def available() -> bool:
-    """True when a usable checkout was found."""
-    return find() is not None
+    return _SPEC.available()
 
 
 def resolved() -> str:
-    """Best-known path: the found checkout, else the conventional default."""
-    return find() or DEFAULT
+    return _SPEC.resolved()

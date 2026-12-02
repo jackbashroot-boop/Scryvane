@@ -110,6 +110,8 @@ body {
 .t-label { font-size: .6rem; letter-spacing: .22em; color: var(--dim); }
 .t-val { font-size: .95rem; color: var(--cyan); text-shadow: var(--glow-c); }
 .t-val.ok { color: var(--green); text-shadow: 0 0 14px rgba(93, 255, 176, .4); }
+.t-val.warn { color: var(--amber, #ffc46b); text-shadow: 0 0 14px rgba(255, 196, 107, .45); animation: upd-pulse 1.6s ease-in-out infinite; }
+@keyframes upd-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 #spark { width: 100%; height: 46px; display: block; }
 
 /* ---------- layout ---------- */

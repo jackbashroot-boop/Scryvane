@@ -177,6 +177,36 @@ class _AssetCache:
 ASSETS = _AssetCache()
 
 
+def _updater_summary() -> dict:
+    """Small, cheap slice of the updater state for the status poll.
+
+    Deliberately not the full target list: /api/status is polled every second
+    by the UI, so this returns cached values only (the updater refreshes them
+    on its own schedule — no git call happens on the request path).
+    """
+    from .updater import get_updater
+
+    try:
+        st = get_updater().status()
+    except Exception:  # pragma: no cover — never break the status endpoint
+        return {"enabled": False, "running": False, "last_result": "unavailable"}
+    targets = st.get("targets") or []
+    behind = [t.get("name") for t in targets if t.get("state") == "behind"]
+    return {
+        "enabled": st.get("enabled", False),
+        "running": st.get("running", False),
+        "auto_restart": st.get("auto_restart", False),
+        "current_head": st.get("current_head", ""),
+        "last_check": st.get("last_check", 0.0),
+        "last_result": st.get("last_result", ""),
+        "restart_pending": st.get("restart_pending", False),
+        "behind": behind,
+        "targets": [{"name": t.get("name"), "state": t.get("state"),
+                     "local": t.get("local", ""), "behind": t.get("behind", 0)}
+                    for t in targets],
+    }
+
+
 class ScryvaneHandler(BaseHTTPRequestHandler):
     server_version = "Scryvane"
     sys_version = ""          # do not disclose Python version
@@ -434,6 +464,7 @@ class ScryvaneHandler(BaseHTTPRequestHandler):
         if path == "/api/status":
             snap = SAMPLER.snapshot()
             snap["running_tasks"] = RUNNER.running_count()
+            snap["updater"] = _updater_summary()
             self._send(*_json(snap))
         elif path == "/api/modules":
             self._send(*_json({"modules": REGISTRY.list_modules()}))
@@ -605,6 +636,7 @@ def make_server(host: str = "0.0.0.0", port: int = 8787) -> ScryvaneServer:
     SAMPLER.start()
     # Register modules once (idempotent — tests may construct twice).
     from ..modules import astracradle as _ac
+    from ..modules import system as _sys_mod
     from ..modules import traceglass as _tg
 
     known = {m["id"] for m in REGISTRY.list_modules()}
@@ -612,6 +644,13 @@ def make_server(host: str = "0.0.0.0", port: int = 8787) -> ScryvaneServer:
         _ac.register()
     if "traceglass" not in known:
         _tg.register()
+    if "system" not in known:
+        _sys_mod.register(version=__version__)
+
+    # Automatic update engine: pull Scryvane + module checkouts, reload itself.
+    from .updater import start_updater
+
+    start_updater()
     for spec in default_specs():
         if spec.id not in FEEDS._specs:  # noqa: SLF001 — idempotent bootstrap
             FEEDS.register(spec)

@@ -1,0 +1,26 @@
+{
+  "name": "Traceglass",
+  "version": "0.1.0-fixture",
+  "description": "Find things, people, places, items. (fixture build used by the integration tests)",
+  "actions": [
+    {
+      "id": "find",
+      "label": "Find anything",
+      "description": "Query Traceglass for people, places or items.",
+      "risk": "read",
+      "argv": ["-m", "traceglass", "find", "{args.query}"],
+      "args": [["query", "keyword", "what to look for (e.g. 'ada', 'brass')"]],
+      "tags": ["search"],
+      "timeout_s": 60
+    },
+    {
+      "id": "version",
+      "label": "Traceglass version",
+      "description": "Print the Traceglass version.",
+      "risk": "read",
+      "argv": ["-m", "traceglass", "--version"],
+      "tags": ["meta"],
+      "timeout_s": 30
+    }
+  ]
+}
