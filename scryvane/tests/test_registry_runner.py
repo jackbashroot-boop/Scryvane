@@ -196,13 +196,15 @@ class TestExecution(unittest.TestCase):
         script = os.path.join(tmp, "sleeper.py")
         with open(script, "w", encoding="utf-8") as fh:
             fh.write("import time\ntime.sleep(120)\n")
+        # the core module is available in every deployment, so this test runs
+        # in a bare clone too (an astracradle-hosted action would skip)
         REGISTRY.register_action(Action(
-            id="sleeper", module="astracradle", label="sleeper",
+            id="sleeper", module="system", label="sleeper",
             description="sleeps", risk="read",
             argv=("-m", "sleeper"), timeout_s=180, pythonpath=(tmp,),
         ))
         try:
-            task = self.runner.submit("astracradle.sleeper", {})
+            task = self.runner.submit("system.sleeper", {})
             for _ in range(40):
                 if self.runner.get_task(task.id).pid:
                     break
@@ -218,7 +220,7 @@ class TestExecution(unittest.TestCase):
             self.assertFalse(os.path.exists(f"/proc/{pid}"),
                              "child survived shutdown")
         finally:
-            REGISTRY._actions.pop("astracradle.sleeper", None)  # noqa: SLF001
+            REGISTRY._actions.pop("system.sleeper", None)  # noqa: SLF001
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_task_id_validation(self):
