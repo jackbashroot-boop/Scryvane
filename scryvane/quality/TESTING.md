@@ -64,8 +64,8 @@ itself easier:
 
 | stage | with AstraCradle | standalone |
 |---|---|---|
-| unit + integration | 168 passed | 154 passed, 14 skipped (reason printed) |
-| attack vectors | 52/52 | 43/43, 9 skipped **by name** |
+| unit + integration | 174 passed | 160 passed, 14 skipped (reason printed) |
+| attack vectors | 55/55 | 46/46, 9 skipped **by name** |
 | mutation | 15/15 killed | 12/12 killed, 3 named unassessable |
 
 Rules the harness enforces:

@@ -5,9 +5,9 @@
 attack suite · manual raw-socket red-team · **11 concurrent AI attack agents
 in repeated supervised rounds until convergence**
 **Date:** 2026-12-01
-**Final score:** **168/168 unit · 52/52 attack vectors · 11/11 manual probes ·
+**Final score:** **174/174 unit · 55/55 attack vectors · 11/11 manual probes ·
 15/15 mutants killed · 9-technique gauntlet, consecutive clean rounds (0 findings)**
-**Standalone (bare clone, no AstraCradle):** **102 passed + 14 skipped ·
+**Standalone (bare clone, no AstraCradle):** **160 passed + 14 skipped ·
 39/39 vectors + 9 skipped by name · 8/8 mutants (3 unassessable) · 0 findings**
 
 ---

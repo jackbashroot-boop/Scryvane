@@ -19,8 +19,9 @@ Scryvane/
 │   │                    system.py (version + update engine)
 │   ├── web/             Neon HUD UI (4 themes, live feeds, update tile)
 │   ├── art/             4 × 3840×2160 key art
-│   ├── tests/           168 cases (incl. updater, manifest, stack)
-│   ├── attacks/         52-vector suite · 11 concurrent AI agents
+│   ├── tests/           174 cases (incl. updater, manifest, stack)
+│   ├── attacks/         55-vector suite · 11 concurrent AI agents
+│   ├── packaging/       launcher · desktop entry · icon · installers
 │   └── quality/         the gauntlet: 10 techniques, 12 stages, randomized
 ├── README.md            this file
 └── .github/workflows/   CI: the gauntlet on every push
@@ -72,6 +73,30 @@ shows as connected-but-quiet with zero actions, and a manifest that fails
 validation (bad risk, shell syntax in `argv`, a path where a flag belongs)
 registers **no** actions and says why. `docs/MODULE_CONTRACT.md` is the spec.
 
+## Install it (desktop, one command)
+
+```fish
+unzip scryvane-0.1.1.zip
+cd Scryvane
+fish install.sh --no-autostart   # fish: fish install.fish
+scryvane                          # or click the Scryvane icon in your menu
+```
+
+That installs, per user and with no sudo:
+
+| Path | What |
+|---|---|
+| `~/.local/share/scryvane` | the program — a real **git checkout** of this repo |
+| `~/.local/bin/scryvane` | launcher: `scryvane`, `--stop`, `--status`, `--foreground` |
+| `~/.local/share/applications/scryvane.desktop` | the menu entry (Stop / Show log actions) |
+| `~/.local/share/icons/hicolor/scalable/apps/scryvane.svg` | the icon |
+| `~/.config/autostart/scryvane.desktop` | starts with your session (skip: `--no-autostart`) |
+
+Because the installed tree *is* a git checkout of this repository, the update
+engine pulls straight from GitHub — see below. `scripts/build_release.py`
+rebuilds the zip from `git archive HEAD` and refuses to package uncommitted
+work.
+
 ## Test it — the gauntlet
 
 ```bash
@@ -81,8 +106,8 @@ python3 scryvane/quality/gauntlet.py --quick  # pre-commit round
 
 Randomized stage order, ten techniques across twelve stages: **fuzzing ·
 boundary/edge · negative · stress · soak/endurance · fault injection/chaos ·
-mutation testing · optimize & prune · stack matrix · adversarial** (168 unit
-cases + 52 attack vectors + 11 concurrent AI agents). Exit code = number of
+mutation testing · optimize & prune · stack matrix · adversarial** (174 unit
+cases + 55 attack vectors + 11 concurrent AI agents). Exit code = number of
 findings.
 
 The **stack matrix** stage boots the server in all four supported
@@ -153,6 +178,9 @@ python3 -m scryvane.core.updater --status    # local versions, no network
 python3 -m scryvane.core.updater --check     # what is behind
 python3 -m scryvane.core.updater --apply     # pull now (fast-forward only)
 ```
+
+When a *module* checkout changes, its adapter is re-registered in place — new
+verbs, new version, no restart (`POST /api/reconnect` does the same on demand).
 
 In the UI the update actions live in the **Scryvane Core** module card:
 status and check are read-only; *pull & apply* is a **confirmed, audited,
