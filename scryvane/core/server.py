@@ -178,6 +178,28 @@ class _AssetCache:
 ASSETS = _AssetCache()
 
 
+def refresh_modules() -> dict:
+    """Re-register every module adapter (called after a module update).
+
+    "Reconnect" means: redo discovery, re-read the manifest, rebuild the action
+    list, refresh versions/status — exactly what a restart would do for the
+    modules, but without dropping the session or the port.
+    """
+    from ..modules import astracradle as _ac
+    from ..modules import system as _sys_mod
+    from ..modules import traceglass as _tg
+
+    for register in (_ac.register, _tg.register):
+        try:
+            register(force=True)
+        except Exception as exc:      # a broken module must not kill the hub
+            print(f"module reconnect failed: {type(exc).__name__}: {exc}")
+    _sys_mod.register(version=__version__, force=True)
+    mods = REGISTRY.list_modules()
+    AUDIT.record("module-reconnect", f"{len(mods)} module(s) re-registered")
+    return {"modules": mods}
+
+
 def _updater_summary() -> dict:
     """Small, cheap slice of the updater state for the status poll.
 
@@ -650,9 +672,12 @@ def make_server(host: str = "0.0.0.0", port: int = 8787) -> ScryvaneServer:
         _sys_mod.register(version=__version__)
 
     # Automatic update engine: pull Scryvane + module checkouts, reload itself.
+    # A module checkout that changed gets *reconnected* (re-registered) in
+    # place — no restart needed, because modules run as subprocesses and are
+    # discovered from disk on every call.
     from .updater import start_updater
 
-    start_updater()
+    start_updater(on_modules_updated=refresh_modules)
     for spec in default_specs():
         if spec.id not in FEEDS._specs:  # noqa: SLF001 — idempotent bootstrap
             FEEDS.register(spec)

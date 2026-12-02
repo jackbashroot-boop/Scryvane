@@ -118,6 +118,20 @@ class Registry:
                 )
             return act
 
+    def clear_module(self, module_id: str) -> int:
+        """Drop a module's actions so an adapter can re-register them.
+
+        Used when a module checkout is updated underneath a running server:
+        re-registering without clearing would hit duplicate ids (and worse,
+        leave the old, stale actions in place).
+        """
+        mid = validate_identifier(module_id)
+        with self._lock:
+            keys = [k for k, a in self._actions.items() if a.module == mid]
+            for key in keys:
+                self._actions.pop(key, None)
+            return len(keys)
+
     def list_actions(self, module: str | None = None) -> list[dict[str, Any]]:
         with self._lock:
             out = []

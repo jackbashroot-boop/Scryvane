@@ -387,6 +387,43 @@ class TestAutoUpdater(unittest.TestCase):
             repo.cleanup()
 
 
+class TestReconnectHook(UpdaterTestBase):
+    def setUp(self) -> None:
+        super().setUp()
+        up._LAST_APPLY = 0.0
+
+    def test_module_update_triggers_reconnect_callback(self):
+        calls = []
+        self.repo.publish("v2\n")
+        svc = up.AutoUpdater(interval=3600, watch=30, restart=False,
+                             targets_factory=lambda: [self.repo.target("module")],
+                             on_modules_updated=lambda: calls.append(1))
+        svc.run_once()
+        self.assertEqual(calls, [1], "a module update must trigger a reconnect")
+        self.assertIn("modules reconnected", svc.status()["last_result"])
+
+    def test_self_update_does_not_reconnect_modules(self):
+        calls = []
+        self.repo.publish("v2\n")
+        svc = up.AutoUpdater(interval=3600, watch=30, restart=False,
+                             targets_factory=lambda: [self.repo.target("self")],
+                             on_modules_updated=lambda: calls.append(1))
+        svc.run_once()
+        self.assertEqual(calls, [], "only module updates reconnect modules")
+        self.assertTrue(svc.status()["restart_pending"])
+
+    def test_failing_reconnect_is_recorded_not_raised(self):
+        def boom():
+            raise RuntimeError("adapter exploded")
+
+        self.repo.publish("v2\n")
+        svc = up.AutoUpdater(interval=3600, watch=30, restart=False,
+                             targets_factory=lambda: [self.repo.target("module")],
+                             on_modules_updated=boom)
+        svc.run_once()                       # must not raise
+        self.assertIn("reconnect failed", svc.status()["last_error"])
+
+
 class TestCli(UpdaterTestBase):
     def test_json_flag_emits_json(self):
         import contextlib

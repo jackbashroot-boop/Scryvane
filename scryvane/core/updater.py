@@ -404,7 +404,8 @@ class AutoUpdater:
     def __init__(self, *, interval: float | None = None,
                  watch: float | None = None,
                  restart: bool | None = None,
-                 targets_factory=default_targets) -> None:
+                 targets_factory=default_targets,
+                 on_modules_updated=None) -> None:
         self.interval = float(interval if interval is not None
                               else os.environ.get("SCRYVANE_UPDATE_INTERVAL",
                                                   DEFAULT_INTERVAL))
@@ -415,6 +416,9 @@ class AutoUpdater:
                         if restart is None else restart)
         self.enabled = os.environ.get("SCRYVANE_AUTO_UPDATE", "1") != "0"
         self._targets_factory = targets_factory
+        # Called with the update result when a *module* checkout changed: the
+        # server re-registers module adapters so they reconnect in place.
+        self._on_modules_updated = on_modules_updated
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self._lock = threading.Lock()
@@ -476,6 +480,19 @@ class AutoUpdater:
                 self._record(last_apply=res["applied_at"],
                              last_result="updated " + ", ".join(res["updated"]),
                              restart_pending=bool(res.get("restart_required")))
+                modules_changed = [
+                    st["name"] for st in states
+                    if st.get("state") == "updated" and st.get("kind") == "module"
+                ]
+                if modules_changed and self._on_modules_updated:
+                    try:
+                        self._on_modules_updated()
+                        self._record(last_result=(
+                            "updated " + ", ".join(res["updated"])
+                            + " · modules reconnected"))
+                    except Exception as exc:      # pragma: no cover — defensive
+                        self._record(last_error=(
+                            f"module reconnect failed: {type(exc).__name__}"))
             else:
                 self._record(last_result="up to date")
             return res
@@ -533,8 +550,11 @@ def get_updater() -> AutoUpdater:
         return _AUTO
 
 
-def start_updater() -> AutoUpdater:
-    return get_updater().start()
+def start_updater(on_modules_updated=None) -> AutoUpdater:
+    svc = get_updater()
+    if on_modules_updated is not None:
+        svc._on_modules_updated = on_modules_updated  # noqa: SLF001
+    return svc.start()
 
 
 # --------------------------------------------------------------------------

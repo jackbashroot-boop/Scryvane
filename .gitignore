@@ -8,6 +8,8 @@
 !/.gitignore
 !/scripts/
 !/docs/
+!/packaging/
+!/INSTALL.txt
 
 # --- inside the package: never commit generated state --------------------
 **/__pycache__/

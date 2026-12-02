@@ -157,5 +157,58 @@ class TestManifestValidation(ManifestCase):
         self.assertEqual(actions, [])
 
 
+class TestReconnect(ManifestCase):
+    """After a module checkout updates, adapters re-register in place."""
+
+    def test_refresh_picks_up_a_new_manifest(self):
+        self.write({"version": "1.0.0", "actions": [
+            {"id": "find", "argv": ["-m", "traceglass", "find", "{args.q}"],
+             "args": [["q", "keyword", "query"]]}]})
+        mod, actions = self.register()
+        self.assertEqual(mod["version"], "1.0.0")
+        self.assertEqual([a["id"] for a in actions], ["traceglass.find"])
+
+        # the checkout is updated underneath the running server
+        self.write({"version": "2.0.0", "actions": [
+            {"id": "locate", "argv": ["-m", "traceglass", "locate", "{args.q}"],
+             "args": [["q", "keyword", "query"]]},
+            {"id": "version", "argv": ["-m", "traceglass", "--version"]}]})
+
+        from scryvane.core.server import refresh_modules
+
+        refresh_modules()
+        mod = {m["id"]: m for m in REGISTRY.list_modules()}["traceglass"]
+        actions = REGISTRY.list_actions("traceglass")
+        self.assertEqual(mod["version"], "2.0.0")
+        self.assertEqual(sorted(a["id"] for a in actions),
+                         ["traceglass.locate", "traceglass.version"])
+        # the stale action is gone, not merely shadowed
+        self.assertNotIn("traceglass.find", [a["id"] for a in actions])
+
+    def test_refresh_survives_a_broken_manifest(self):
+        self.write({"version": "1.0.0", "actions": [
+            {"id": "find", "argv": ["-m", "traceglass", "find"]}]})
+        self.register()
+        self.write("{ broken json")
+        from scryvane.core.server import refresh_modules
+
+        refresh_modules()          # must not raise
+        mod = {m["id"]: m for m in REGISTRY.list_modules()}["traceglass"]
+        self.assertEqual(mod["status"], "connected")
+        self.assertEqual(REGISTRY.list_actions("traceglass"), [])
+
+    def test_clear_module_does_not_touch_other_modules(self):
+        self.write({"version": "1.0.0", "actions": [
+            {"id": "find", "argv": ["-m", "traceglass", "find"]}]})
+        self.register()
+        from scryvane.modules import system
+
+        system.register(version="t")
+        before = len(REGISTRY.list_actions("system"))
+        REGISTRY.clear_module("traceglass")
+        self.assertEqual(REGISTRY.list_actions("traceglass"), [])
+        self.assertEqual(len(REGISTRY.list_actions("system")), before)
+
+
 if __name__ == "__main__":
     unittest.main()

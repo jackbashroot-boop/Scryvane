@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Scryvane">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#18e7ff"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#070b16"/>
+  <rect x="6" y="6" width="116" height="116" rx="24" fill="none" stroke="url(#g)" stroke-width="2" opacity=".55"/>
+  <circle cx="64" cy="64" r="34" fill="none" stroke="url(#g)" stroke-width="3"/>
+  <circle cx="64" cy="64" r="20" fill="none" stroke="#18e7ff" stroke-width="2" opacity=".75"/>
+  <path d="M64 26v12M64 90v12M26 64h12M90 64h12" stroke="#18e7ff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="6" fill="#18e7ff"/>
+  <path d="M64 64 96 40" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -142,7 +142,9 @@ def _actions_from(data: dict[str, Any]) -> tuple[list[Action], str]:
     return out, ""
 
 
-def register() -> None:
+def register(force: bool = False) -> None:
+    if force:                                   # module reconnect: start clean
+        _R.clear_module(MODULE_ID)
     path = _checkout()
     available = path is not None
     version = ""

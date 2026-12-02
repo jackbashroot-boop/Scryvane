@@ -1,0 +1,72 @@
+Scryvane — install and run
+==========================
+
+Requirements: Linux, Python 3.10+ (stdlib only — no pip, no build step), git
+(only for automatic updates), a desktop environment (only for the menu icon).
+
+
+QUICK START (3 commands)
+------------------------
+Unzip this folder, then from inside it:
+
+    fish install.fish          # or:  sh install.sh
+    scryvane
+    # → your browser opens the command center on http://127.0.0.1:8787
+
+That installs:
+    ~/.local/share/scryvane            the program (a git checkout of upstream)
+    ~/.local/bin/scryvane              launcher  (start / --stop / --status)
+    ~/.local/share/applications/scryvane.desktop   the menu entry
+    ~/.local/share/icons/hicolor/scalable/apps/scryvane.svg  the icon
+    ~/.config/autostart/scryvane.desktop           starts with your session
+
+Options:  --no-autostart     skip the session autostart
+          --prefix DIR       install under DIR instead of ~/.local
+
+
+RUN WITHOUT INSTALLING
+----------------------
+    python3 -m scryvane.core.server
+    # then open http://127.0.0.1:8787  (the token is embedded in the page)
+
+
+UPDATES
+-------
+The installed copy is a real git checkout of
+https://github.com/jackbashroot-boop/Scryvane.git
+
+On start, and every 6 hours, Scryvane:
+  * fetches the repo and fast-forwards itself   (never merges, never forces)
+  * fetches each module checkout (AstraCradle, Traceglass) and updates it
+  * reloads itself in place when its own code changed   (same port, same pid)
+  * reconnects modules in place when theirs changed     (no restart needed)
+
+Everything comes straight from the GitHub repos; nothing is fetched from
+anywhere else, and a dirty or diverged checkout is refused rather than
+overwritten.
+
+Manual:   python3 -m scryvane.core.updater --status | --check | --apply
+Disable:  SCRYVANE_AUTO_UPDATE=0 scryvane
+
+
+MODULES (both optional)
+-----------------------
+    git clone https://github.com/jackbashroot-boop/AstraCradle.git
+    git clone https://github.com/jackbashroot-boop/Traceglass.git
+
+Keep them beside the program folder, or point at them:
+    export SCRYVANE_ASTRA_DIR="$PWD/AstraCradle"
+    export SCRYVANE_TRACEGLASS_DIR="$PWD/Traceglass"
+
+Traceglass is private: give git a token once with
+    fish ~/.local/share/scryvane/scripts/setup-autopush.fish
+so the updater can pull it too.
+
+Scryvane runs fine with no modules — it says "unavailable" instead of failing.
+
+
+TESTS
+-----
+    python3 scryvane/quality/gauntlet.py          # full round (~5 min)
+    python3 scryvane/quality/gauntlet.py --quick  # pre-commit round
+    python3 -m unittest discover -s scryvane/tests -t .

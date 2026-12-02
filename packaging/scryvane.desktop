@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Scryvane
+GenericName=Command Center
+Comment=Neon HUD command center — drives AstraCradle and Traceglass from one console
+Exec=scryvane
+Icon=scryvane
+Terminal=false
+Categories=Utility;System;Monitor;
+Keywords=command;center;dashboard;diagnostics;astracradle;traceglass;scryvane;
+StartupNotify=true
+StartupWMClass=Scryvane
+Actions=stop;logs;
+
+[Desktop Action stop]
+Name=Stop Scryvane
+Exec=scryvane --stop
+
+[Desktop Action logs]
+Name=Show log
+Exec=x-terminal-emulator -e tail -f %h/.local/state/scryvane/server-8787.log

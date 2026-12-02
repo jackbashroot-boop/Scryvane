@@ -32,7 +32,9 @@ def _act(**kwargs) -> Action:
     return Action(**kwargs)
 
 
-def register(version: str = "") -> None:
+def register(version: str = "", force: bool = False) -> None:
+    if force:                                   # module reconnect: start clean
+        _R.clear_module(MODULE_ID)
     _R.register_module(
         {
             "id": MODULE_ID,

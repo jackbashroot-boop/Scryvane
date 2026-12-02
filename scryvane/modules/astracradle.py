@@ -33,7 +33,9 @@ def _act(**kwargs) -> Action:  # inject the module's PYTHONPATH into every actio
     return Action(**kwargs)
 
 
-def register() -> None:
+def register(force: bool = False) -> None:
+    if force:                                   # module reconnect: start clean
+        _R.clear_module(MODULE_ID)
     available = os.path.isdir(_ASTRA_DIR)
     _R.register_module(
         {
