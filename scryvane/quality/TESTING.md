@@ -64,9 +64,9 @@ itself easier:
 
 | stage | with AstraCradle | standalone |
 |---|---|---|
-| unit + integration | 116 passed | 102 passed, 14 skipped (reason printed) |
-| attack vectors | 48/48 | 39/39, 9 skipped **by name** |
-| mutation | 11/11 killed | 8/8 killed, 3 named unassessable |
+| unit + integration | 168 passed | 154 passed, 14 skipped (reason printed) |
+| attack vectors | 52/52 | 43/43, 9 skipped **by name** |
+| mutation | 15/15 killed | 12/12 killed, 3 named unassessable |
 
 Rules the harness enforces:
 
@@ -81,6 +81,40 @@ Rules the harness enforces:
 - `gauntlet.py` auto-discovers a checkout (`SCRYVANE_ASTRA_DIR`, `<repo>/AstraCradle`,
   `<parent>/AstraCradle`) and states which mode it is running, so a clone in any
   directory behaves predictably.
+
+
+## The twelve stages
+
+| Stage | What it proves |
+|---|---|
+| `unit` | 167 cases: parsing, auth, registry, runner, feeds, updater, manifests |
+| `q1-fuzz` | random/mutated requests never produce a 5xx or a traceback |
+| `q2-boundary` | size, nesting, unicode and wire edges (incl. HTTP/0.9) |
+| `q3-negative` | illegal inputs are refused uniformly, as JSON |
+| `q4-stress` | burst concurrency: no resets, no lost requests |
+| `q5-soak` | endurance: memory and task history stay bounded |
+| `q6-faultinject` | chaos: peers aborting mid-request, stalled bodies, kill -9 |
+| `q7-mutation` | 15 deliberate defects — each must be caught by a named test |
+| `q8-optimize` | latency/RSS budgets + prune candidates (dead imports etc.) |
+| **`q9-stack`** | **all four deployments: alone, +AstraCradle, +Traceglass, +both** |
+| `attack-suite` | 52 adversarial vectors across 10 phases |
+| `swarm` | 11 concurrent agents attacking while the machine is loaded |
+
+### What the stack stage actually checks
+
+It boots a real server per configuration and compares two independent views:
+
+* `/api/modules` (what the UI believes) against the resolver **evaluated inside
+  that configuration's own tree** — the poll for the "UI says ready, tests say
+  skipped" bug class.
+* then it *executes* an action from every module that claims to be ready and
+  inspects the output. A module that registers but cannot run is a lie, and the
+  stage fails on it.
+
+Configurations that lack a module are a supported state (a note, never a
+finding), and since this repo keeps AstraCradle vendored beside the package,
+each configuration runs from a private copy of the tree so "absent" is really
+absent.
 
 
 ## Safety rails

@@ -42,13 +42,50 @@ def _proc_stats(pid: int) -> dict:
     return out
 
 
-def _astracradle_children() -> int:
-    try:
-        p = subprocess.run(["pgrep", "-fc", "astracradle"], capture_output=True,
-                           text=True, timeout=10)
-        return int(p.stdout.strip() or 0)
-    except Exception:
-        return -1
+def _descendants(pid: int) -> set[int]:
+    """Every live descendant of `pid`, read straight from /proc."""
+    children: dict[int, list[int]] = {}
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat", encoding="utf-8", errors="replace") as fh:
+                fields = fh.read().rsplit(")", 1)[-1].split()
+            ppid = int(fields[1])
+        except (OSError, IndexError, ValueError):
+            continue
+        children.setdefault(ppid, []).append(int(entry))
+    out: set[int] = set()
+    stack = list(children.get(pid, []))
+    while stack:
+        child = stack.pop()
+        if child in out:
+            continue
+        out.add(child)
+        stack.extend(children.get(child, []))
+    return out
+
+
+def _module_children(server_pid: int | None) -> int:
+    """Live `-m astracradle` processes that belong to *this* server.
+
+    Scoped on purpose: a machine-global `pgrep astracradle` also counts the
+    operator's own hub, another rig, or a scrutineer's shell — which produced a
+    phantom "orphaned child" finding while the real cause was a live preview
+    server doing its normal feed polling.
+    """
+    if not server_pid:
+        return 0
+    count = 0
+    for pidd in _descendants(server_pid):
+        try:
+            with open(f"/proc/{pidd}/cmdline", "rb") as fh:
+                cmd = fh.read().replace(b"\x00", b" ").decode("utf-8", "replace")
+        except OSError:
+            continue
+        if "-m astracradle" in cmd or "astracradle/" in cmd:
+            count += 1
+    return count
 
 
 def main() -> int:
@@ -167,7 +204,7 @@ def main() -> int:
         with lock:
             for detail in errors[:6]:
                 rep.finding("soak/error", "high", detail)
-        lingering = _astracradle_children()
+        lingering = _module_children(pid)
         rep.bump("astracradle_procs_at_end", max(0, lingering))
         if lingering > 0:
             rep.finding("soak/orphan-children", "high",

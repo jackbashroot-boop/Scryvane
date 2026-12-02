@@ -1,6 +1,6 @@
 # Scryvane — Adversarial Attack Report
 
-Target: `http://127.0.0.1:60681`  ·  Executed: 2026-12-01 23:58:40 UTC
+Target: `http://127.0.0.1:44319`  ·  Executed: 2026-12-02 00:13:19 UTC
 
 **Score: 52/52 attack vectors blocked**
 
@@ -45,7 +45,7 @@ Target: `http://127.0.0.1:60681`  ·  Executed: 2026-12-01 23:58:40 UTC
 | 37 | G6b untampered confirm survives replay → 200 | ✅ blocked | got 200 |
 | 38 | G7 blocked action → 403 | ✅ blocked | got 403 |
 | 39 | G8 blocked wifi-optimize → 403 | ✅ blocked | got 403 |
-| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': '80yPSDYpH4S0Y802v2s5KblR7aoER9w9', 'la |
+| 40 | K1 update-apply demands confirmation | ✅ blocked | {'needs_confirm': True, 'confirm_token': 'L-Rp16EqMF1RiIv9RGS6I9sLWE5VA9Wk', 'la |
 | 41 | K2 update-status leaks no credentials | ✅ blocked | got 200 |
 | 42 | K3 update-apply without session → 401/429 | ✅ blocked | got 401 |
 | 43 | K4 extra args cannot redirect the updater | ✅ blocked | got 200 |

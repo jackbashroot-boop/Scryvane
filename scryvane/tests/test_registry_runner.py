@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 import unittest
 
@@ -21,6 +23,10 @@ def _ensure_modules():
         astracradle.register()
     if "traceglass" not in known:
         traceglass.register()
+    if "system" not in known:
+        from scryvane.modules import system
+
+        system.register(version="test")
 
 
 _ensure_modules()
@@ -180,6 +186,40 @@ class TestExecution(unittest.TestCase):
         self.runner.wait(t1.id, timeout=40)
         with self.assertRaises(SecurityError):
             self.runner.submit(self.test_id, {})   # within 1.5 s cooldown
+
+    def test_shutdown_kills_running_children(self):
+        """A restart must not orphan a task's process group."""
+        import os
+        import time as _t
+
+        tmp = tempfile.mkdtemp()
+        script = os.path.join(tmp, "sleeper.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("import time\ntime.sleep(120)\n")
+        REGISTRY.register_action(Action(
+            id="sleeper", module="astracradle", label="sleeper",
+            description="sleeps", risk="read",
+            argv=("-m", "sleeper"), timeout_s=180, pythonpath=(tmp,),
+        ))
+        try:
+            task = self.runner.submit("astracradle.sleeper", {})
+            for _ in range(40):
+                if self.runner.get_task(task.id).pid:
+                    break
+                _t.sleep(0.05)
+            pid = self.runner.get_task(task.id).pid
+            self.assertTrue(pid, "child never spawned")
+            self.assertTrue(os.path.exists(f"/proc/{pid}"))
+            killed = self.runner.shutdown()
+            self.assertGreaterEqual(killed, 1)
+            deadline = _t.time() + 5
+            while _t.time() < deadline and os.path.exists(f"/proc/{pid}"):
+                _t.sleep(0.05)
+            self.assertFalse(os.path.exists(f"/proc/{pid}"),
+                             "child survived shutdown")
+        finally:
+            REGISTRY._actions.pop("astracradle.sleeper", None)  # noqa: SLF001
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_task_id_validation(self):
         for bad in ["../x", "A" * 41, "abc;id", ""]:

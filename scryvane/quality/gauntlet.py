@@ -106,7 +106,7 @@ def build_stages(quick: bool, long: bool) -> list[Stage]:
               timeout=600),
         Stage("q9-stack", "stack matrix (4 deployments)", "qa",
               [py, "scryvane/quality/q9_stack.py"], timeout=900),
-        Stage("attack-suite", "attack vectors (48)", "attack",
+        Stage("attack-suite", "attack vectors (52)", "attack",
               [py, "scryvane/attacks/attack_suite.py", "{url}"],
               needs_rig=True, timeout=600),
         Stage("swarm", "AI swarm (11 agents)", "swarm",

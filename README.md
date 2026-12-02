@@ -4,20 +4,24 @@ A modular, fully standalone **command center**: your own programs feed it
 information (so their windows can stay minimized), and you drive complex
 multi-step tasks from one console — by typing a command or clicking a tile.
 
-**Phase 1 module: AstraCradle** (local PC optimizer / diagnostics).
-**Phase 2: Traceglass** — a disabled slot is already wired and waiting for its
-adapter (`scryvane/modules/traceglass.py`).
+**Modules:** **AstraCradle** (local PC optimizer / diagnostics, 20 actions) and
+**Traceglass** (people / places / items finder, driven by a manifest the
+checkout publishes) — plus **Scryvane Core**, its own module, which carries the
+automatic update engine. Every module is optional: Scryvane runs standalone
+with none of them, and says so instead of pretending.
 
 ```
 Scryvane/
 ├── scryvane/            the program (stdlib-only Python 3.10+)
-│   ├── core/            server, security, registry, runner, commands, feeds
-│   ├── modules/         astracradle.py (20 actions) · traceglass.py (slot)
-│   ├── web/             Neon HUD UI (4 themes, live feeds, identity card)
+│   ├── core/            server, security, registry, runner, commands, feeds,
+│   │                    module_path (discovery), updater (auto-update)
+│   ├── modules/         astracradle.py (20 actions) · traceglass.py (manifest)
+│   │                    system.py (version + update engine)
+│   ├── web/             Neon HUD UI (4 themes, live feeds, update tile)
 │   ├── art/             4 × 3840×2160 key art
-│   ├── tests/           116 unit + integration cases
-│   ├── attacks/         48-vector suite · 11 concurrent AI agents
-│   └── quality/         the gauntlet: 9 test techniques, randomized order
+│   ├── tests/           168 cases (incl. updater, manifest, stack)
+│   ├── attacks/         52-vector suite · 11 concurrent AI agents
+│   └── quality/         the gauntlet: 10 techniques, 12 stages, randomized
 ├── README.md            this file
 └── .github/workflows/   CI: the gauntlet on every push
 ```
@@ -31,15 +35,42 @@ python3 -m scryvane.core.server          # → http://localhost:8787
 ```
 
 Open the URL: the session token is embedded in the page automatically.
-Scryvane runs **standalone** — with no AstraCradle checkout it still starts,
-shows the module as `unavailable`, and refuses those actions cleanly.
+Scryvane runs **standalone** — with no module checkouts it still starts, shows
+them as `unavailable`, and refuses their actions cleanly.
 
-To connect AstraCradle:
+To connect the modules (any of these, in any combination):
 
 ```bash
 git clone https://github.com/jackbashroot-boop/AstraCradle.git
-export SCRYVANE_ASTRA_DIR="$PWD/AstraCradle"   # or place it beside this repo
+git clone https://github.com/jackbashroot-boop/Traceglass.git
+# either keep the checkouts beside this repo, or point at them explicitly:
+export SCRYVANE_ASTRA_DIR="$PWD/AstraCradle"
+export SCRYVANE_TRACEGLASS_DIR="$PWD/Traceglass"
 ```
+
+Discovery order for every module: `$SCRYVANE_<MODULE>_DIR` → `<repo>/<Name>` →
+`<parent-of-repo>/<Name>`, and a candidate only counts if it really contains the
+module's package. One resolver (`core/module_path.py`) is shared by the adapter,
+the tests and the gauntlet, so "available" can never disagree between the UI and
+the suite.
+
+### How a module plugs in
+
+AstraCradle is driven through its own CLI flags. Traceglass publishes a
+**manifest** — `scryvane.module.json` at the root of its checkout — which lists
+the actions it wants to expose:
+
+```json
+{"version": "1.0.0",
+ "actions": [{"id": "find", "label": "Find anything", "risk": "read",
+              "argv": ["-m", "traceglass", "find", "{args.query}"],
+              "args": [["query", "keyword", "what to look for"]]}]}
+```
+
+Scryvane never guesses another program's verbs: no manifest means the module
+shows as connected-but-quiet with zero actions, and a manifest that fails
+validation (bad risk, shell syntax in `argv`, a path where a flag belongs)
+registers **no** actions and says why. `docs/MODULE_CONTRACT.md` is the spec.
 
 ## Test it — the gauntlet
 
@@ -48,10 +79,16 @@ python3 scryvane/quality/gauntlet.py          # full round (~4 min)
 python3 scryvane/quality/gauntlet.py --quick  # pre-commit round
 ```
 
-Randomized stage order, nine techniques: **fuzzing · boundary/edge · negative ·
-stress · soak/endurance · fault injection/chaos · mutation testing ·
-optimize & prune · adversarial** (116 unit cases + 48 attack vectors +
-11 concurrent AI agents). Exit code = number of findings.
+Randomized stage order, ten techniques across twelve stages: **fuzzing ·
+boundary/edge · negative · stress · soak/endurance · fault injection/chaos ·
+mutation testing · optimize & prune · stack matrix · adversarial** (168 unit
+cases + 52 attack vectors + 11 concurrent AI agents). Exit code = number of
+findings.
+
+The **stack matrix** stage boots the server in all four supported
+configurations — alone, +AstraCradle, +Traceglass, +both — and executes a real
+action from each module that claims to be ready. A module that registers but
+cannot run is a lie, so it is checked, not assumed.
 
 Latest round: **0 findings** in both deployments · cold start 0.09 s ·
 idle RSS 24 MB · page p50 1 ms · first-paint 11 KB · 0 prune candidates.
@@ -75,6 +112,52 @@ look perfect while quietly testing less.
   fix, re-run until clean, then optimize and prune)
 * `scryvane/quality/GAUNTLET_REPORT.md` — the latest round
 * `scryvane/SECURITY_REPORT.md` — full red-team narrative (F-1 … F-16)
+
+## Automatic updates
+
+Scryvane updates itself and its modules. On boot (and every
+`SCRYVANE_UPDATE_INTERVAL`, default 6 h) it asks each repository whether new
+commits exist, fast-forwards the ones that are clean, and — when its own code
+changed — re-execs the server in place so the new code is live without you
+restarting anything or dropping the port.
+
+```
+UPDATE tile   ↓2  behind: scryvane, astracradle      (click to check now)
+              auto / restart / idle
+```
+
+Safety rules the engine enforces (it pulls code and then runs it, so they are
+not negotiable):
+
+| Rule | Why |
+|---|---|
+| **fast-forward only** — never `merge`, `rebase`, `reset --hard`, `--force` | local history is never rewritten |
+| **clean tree only** — refuses a checkout with modified tracked files | an update can never eat uncommitted work |
+| **allowlisted hosts** — `SCRYVANE_UPDATE_HOSTS` (default `github.com`) | a poisoned `origin` cannot redirect the pull |
+| `core.hooksPath=/dev/null`, `protocol.file.allow=never`, no prompts | a repo cannot run code via hooks, and `origin` cannot be a local path |
+| **single flight** + cool-down | concurrent update requests cannot race the worktree |
+| **merge abort** if anything does fail partway | never leaves a half-merged checkout |
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SCRYVANE_AUTO_UPDATE` | `1` | `0` disables the background engine entirely |
+| `SCRYVANE_UPDATE_INTERVAL` | `21600` | seconds between network checks |
+| `SCRYVANE_UPDATE_WATCH` | `30` | seconds between local HEAD checks (the restart trigger) |
+| `SCRYVANE_UPDATE_RESTART` | `1` | `0` = pull, but wait for a manual restart |
+| `SCRYVANE_UPDATE_HOSTS` | `github.com` | comma-separated allowlist |
+
+Manual control, same code path as the buttons:
+
+```bash
+python3 -m scryvane.core.updater --status    # local versions, no network
+python3 -m scryvane.core.updater --check     # what is behind
+python3 -m scryvane.core.updater --apply     # pull now (fast-forward only)
+```
+
+In the UI the update actions live in the **Scryvane Core** module card:
+status and check are read-only; *pull & apply* is a **confirmed, audited,
+mutating** action — the most powerful one in the program, and it is treated
+that way.
 
 ## Pushing / auto-push (maintainer setup)
 

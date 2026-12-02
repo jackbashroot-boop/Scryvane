@@ -5,8 +5,8 @@
 attack suite · manual raw-socket red-team · **11 concurrent AI attack agents
 in repeated supervised rounds until convergence**
 **Date:** 2026-12-01
-**Final score:** **116/116 unit · 48/48 attack vectors · 11/11 manual probes ·
-11/11 mutants killed · 9-technique gauntlet, consecutive clean rounds (0 findings)**
+**Final score:** **168/168 unit · 52/52 attack vectors · 11/11 manual probes ·
+15/15 mutants killed · 9-technique gauntlet, consecutive clean rounds (0 findings)**
 **Standalone (bare clone, no AstraCradle):** **102 passed + 14 skipped ·
 39/39 vectors + 9 skipped by name · 8/8 mutants (3 unassessable) · 0 findings**
 
@@ -192,6 +192,54 @@ insecure, and both were real coverage holes:
   every mode, skips are enumerated by name, and the suite asserts
   `passed + skipped == 48` — a phase that bails out can no longer make the
   score look perfect while testing less than advertised.
+
+### F-16 · The auto-updater is a code-execution path (design review) — **hardened**
+Anything that pulls code and then runs it is the most dangerous feature in the
+program, so it is built as a series of refusals rather than a pull:
+
+* **fast-forward only** — `merge --ff-only`; no `merge` strategy, no rebase, no
+  `reset --hard`, no `--force`. A diverged checkout is reported and untouched.
+* **clean tree only** — a checkout with modified tracked files is refused, so
+  an update can never destroy uncommitted work (untracked logs/caches are fine).
+* **allowlisted remotes** — `origin` must parse as https/ssh on
+  `SCRYVANE_UPDATE_HOSTS` (default `github.com`) with a sane `owner/repo` path.
+  `file://` and plain paths are refused unless a test explicitly enables them,
+  which stops a config edit from turning "pull" into "read /etc".
+* **no hooks, no prompts, no stray transports** —
+  `core.hooksPath=/dev/null`, `protocol.file.allow=never`,
+  `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=/bin/true`, `GIT_CONFIG_NOSYSTEM=1`,
+  `shell=False`, fixed argv, 120 s timeout, bounded output.
+* **single flight + cool-down** — concurrent applies serialise; the loser is
+  told "busy" rather than racing the same worktree.
+* **restart argv is rebuilt from scratch** (`python -m scryvane.core.server`),
+  never from an inherited command line, so the reload cannot be steered.
+* the *decision to restart* watches the local HEAD rather than trusting the
+  pull's own report, so a half-applied state cannot trigger a reload of code
+  that is not there yet.
+
+Verified live: a running server pulled a pushed commit and re-exec'd into it in
+under 20 s, same PID, same port, page then reporting the new version.
+
+### F-17 · A module manifest could smuggle command arguments — **fixed**
+The Traceglass adapter turns a JSON file inside *another* repository into
+command lines Scryvane executes, so the manifest is treated as hostile input.
+The runner already rejected illegal literal tokens at execution time, but that
+meant a bad manifest produced a module that looked `ready` with a tile that
+always failed. Validation moved to **registration**: `id`, `risk`, arg kinds,
+`timeout_s` and every literal `argv` token are checked when the manifest is
+read, and one bad entry rejects the whole manifest (zero actions, reason shown
+in the module card). A leading dash is still allowed — `--diagnose` is a flag,
+not an injection — while `/etc/passwd`, `a;rm -rf /`, `$(id)` and
+`--config=/etc/x` are not.
+
+### F-18 · A failed merge left the checkout mid-merge — **fixed**
+Found by mutating the updater's own guard: with `--ff-only` removed the test
+still passed, because the merge it hit was a *content conflict*, and the abort
+had left `MERGE_HEAD` plus unmerged paths behind. On the next run every update
+would have been refused with "unmerged files". The engine now aborts any merge
+in progress after a failure and reports whether the tree was restored, and the
+test that covers `--ff-only` was rewritten conflict-free so it fails for the
+right reason.
 
 ### H-1 · Silent 500s (diagnosability) — **fixed**
 The generic handler swallowed the exception; an operator saw only

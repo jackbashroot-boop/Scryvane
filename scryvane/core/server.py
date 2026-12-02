@@ -28,6 +28,7 @@ import gzip
 import json
 import mimetypes
 import os
+import signal
 import re
 import threading
 import time
@@ -665,11 +666,30 @@ def main() -> None:
     httpd = make_server(host, port)
     print(f"Scryvane v{__version__} listening on http://{host}:{port}")
     print("Open the URL above. The session token is embedded automatically.")
+
+    # A supervisor (systemd) or an updater restart sends SIGTERM. Treat it like
+    # Ctrl-C so in-flight task children are killed instead of orphaned.
+    def _graceful(signum, _frame):
+        raise KeyboardInterrupt
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(sig, _graceful)
+        except (ValueError, OSError):     # not the main thread — ignore
+            pass
+
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nShutting down…")
     finally:
+        try:
+            killed = RUNNER.shutdown()
+            if killed:
+                print(f"killed {killed} in-flight task process group(s)")
+        except Exception:                 # pragma: no cover — shutdown path
+            pass
+        FEEDS.stop()
         SAMPLER.stop()
         httpd.server_close()
 

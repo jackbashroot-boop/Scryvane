@@ -181,6 +181,28 @@ class TaskRunner:
         return True
 
     # -- execution --------------------------------------------------------
+    def shutdown(self) -> int:
+        """Kill every child still running, by process group.
+
+        Without this a restart (or a SIGTERM from a supervisor) orphans the
+        children of in-flight tasks: they keep the CPU, keep file locks, and
+        the next server has no handle on them. Returns how many were killed.
+        """
+        killed = 0
+        with self._lock:
+            tasks = list(self._tasks.values())
+        for task in tasks:
+            if task.status != "running":
+                continue
+            try:
+                if task.pid:
+                    os.killpg(task.pid, signal.SIGKILL)
+                    killed += 1
+            except (ProcessLookupError, PermissionError, OSError):
+                continue
+            task.status = "killed"
+        return killed
+
     def _build_argv(self, act: Action, args: dict[str, str]) -> list[str]:
         """Assemble argv from the registry template + validated args."""
         import sys

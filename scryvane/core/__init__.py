@@ -3,5 +3,3 @@
 __app_name__ = "Scryvane"
 __version__ = "0.1.1"
 __tagline__ = "Modular command center — point every tool where it needs to go."
-
-# PATCH_MARKER: unique marker used by the live auto-update test.
